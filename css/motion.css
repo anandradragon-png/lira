@@ -1,0 +1,75 @@
+/* Моушн интерфейса. Движется только transform, translate и opacity — так анимация не дёргается.
+   При системной настройке «уменьшить движение» всё выключается. */
+:root{--ease-out:cubic-bezier(.16,1,.3,1);--ease-spring:cubic-bezier(.34,1.56,.64,1)}
+
+/* загрузка: тонкая золотая полоса заполняется, подпись дышит */
+.ld{display:flex;flex-direction:column;align-items:center;gap:16px}
+.ld-bar{width:min(240px,60vw);height:2px;background:var(--line);border-radius:2px;overflow:hidden}
+.ld-bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold-3),var(--gold));transform-origin:left;transform:scaleX(var(--p,0));transition:transform .3s var(--ease-out);box-shadow:0 0 12px var(--gold)}
+.ld-txt{font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--muted);animation:breathe 2.4s ease-in-out infinite}
+.loading.gone{transform:scale(1.04);transition:opacity .8s,transform .8s var(--ease-out)}
+
+/* заставка: буквы поднимаются из размытия, текст и кнопка проявляются следом */
+.intro h2.split{background:none}
+.intro h2 .ch{display:inline-block;background:linear-gradient(180deg,var(--text),var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;transform:translateY(.5em) rotateX(70deg);filter:blur(8px);animation:rise 1s var(--ease-out) forwards;animation-delay:calc(.3s + var(--i)*.05s)}
+.intro .card{perspective:600px}
+.intro .card > :not(h2){opacity:0;animation:fadeUp .9s var(--ease-out) forwards}
+.intro .card > p:nth-of-type(1){animation-delay:1.2s}
+.intro .card > .row{animation-delay:1.5s}
+.intro .card > p:nth-of-type(2){animation-delay:1.8s}
+.intro .card > p:nth-of-type(3){animation-delay:2s}
+.intro{transition:opacity 1.2s,transform 1.6s var(--ease-out),filter 1.2s}
+.intro.gone{transform:scale(1.1);filter:blur(8px)}
+.intro .big.main{position:relative;overflow:hidden;animation:glow 3s ease-in-out 2.4s infinite}
+.intro .big.main::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 35%,rgba(241,245,249,.45) 50%,transparent 65%);transform:translateX(-120%);animation:shine 3.2s var(--ease-out) 2.2s infinite}
+
+/* кнопки: отклик на нажатие */
+button{transition:background-color .2s,border-color .2s,color .2s,transform .25s var(--ease-spring)}
+button:active{transform:scale(.95)}
+#m-auto.busy{position:relative;overflow:hidden}
+#m-auto.busy::after{content:'';position:absolute;inset:0;background:linear-gradient(105deg,transparent 30%,rgba(241,245,249,.35) 50%,transparent 70%);animation:shine 1.6s linear infinite}
+
+/* панели появляются после «Войти», каждая со своей стороны и со своей задержкой */
+.ui{transition:opacity .9s var(--ease-out),translate 1.1s var(--ease-out)}
+body:not(.live) .ui,body:not(.live) .ui *{pointer-events:none}
+body:not(.live) .ui{opacity:0}
+body:not(.live) .brand,body:not(.live) .tools{translate:0 -16px}
+body:not(.live) .beads{translate:-24px 0}
+body:not(.live) .depth{translate:24px 0}
+body:not(.live) .bar{translate:0 24px}
+body:not(.live) .caption{translate:0 12px}
+body.live .brand{transition-delay:.4s} body.live .tools{transition-delay:.55s}
+body.live .beads{transition-delay:.7s} body.live .depth{transition-delay:.8s}
+body.live .bar{transition-delay:1s} body.live .caption,body.live .credit-corner{transition-delay:1.2s}
+body.live .bead{animation:slideIn .6s var(--ease-out) backwards;animation-delay:calc(.8s + var(--i)*.03s)}
+
+/* карта позвонков: выбранный чуть выдвигается, вставший на место — точка вспыхивает и даёт круг */
+.bead{transition:background-color .2s,color .2s,translate .35s var(--ease-spring)}
+.bead.sel{translate:4px 0}
+.bead i{position:relative}
+.bead.pop i{animation:pop .6s var(--ease-spring)}
+.bead.pop i::after{content:'';position:absolute;inset:-1px;border-radius:50%;border:1px solid var(--gold);animation:ripple .9s var(--ease-out) forwards}
+
+/* подпись позвонка и полоска «насколько встал» */
+.caption .sec{transition:opacity .25s,translate .25s,filter .25s}
+.caption .sec.out{opacity:0;translate:0 -8px;filter:blur(4px)}
+.caption .sec .ch{display:inline-block;opacity:0;translate:0 .45em;filter:blur(4px);animation:capIn .6s var(--ease-out) forwards;animation-delay:calc(var(--i)*.025s)}
+.align-line{width:120px;height:2px;margin:12px auto 0;background:var(--line);border-radius:2px;overflow:hidden}
+.align-line i{display:block;height:100%;background:linear-gradient(90deg,var(--gold-3),var(--gold));transform-origin:left;transform:scaleX(var(--a,0));transition:transform .35s var(--ease-out)}
+.align-line.done{animation:lineFlash 1.1s var(--ease-out)}
+
+@keyframes rise{to{opacity:1;transform:none;filter:none}}
+@keyframes fadeUp{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes capIn{to{opacity:1;translate:0 0;filter:none}}
+@keyframes slideIn{from{opacity:0;translate:-8px 0}}
+@keyframes breathe{50%{opacity:.45}}
+@keyframes glow{0%,100%{box-shadow:0 8px 25px rgba(212,175,55,.15)}50%{box-shadow:0 8px 32px rgba(212,175,55,.4)}}
+@keyframes shine{0%{transform:translateX(-120%)}60%,100%{transform:translateX(120%)}}
+@keyframes pop{40%{transform:scale(1.8)}}
+@keyframes ripple{from{transform:scale(1);opacity:1}to{transform:scale(3.4);opacity:0}}
+@keyframes lineFlash{30%{box-shadow:0 0 16px var(--gold);transform:scaleX(1.25)}}
+
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation:none!important;transition:none!important}
+  .intro h2 .ch,.caption .sec .ch,.intro .card > *{opacity:1!important;transform:none!important;filter:none!important;translate:none!important}
+}

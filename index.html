@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#080808">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Лира</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="vendor/fonts/manrope.css">
+<style>
+/* Слой: полноэкранная 3D-сцена, поверх — стеклянные панели по краям и подпись позвонка внизу по центру */
+:root{
+  --bg:#080808; --surface:rgba(255,255,255,0.04); --surface-hi:rgba(255,255,255,0.08);
+  --glass:rgba(10,10,10,0.7); --gold:#D4AF37; --gold-2:#C5A028; --gold-3:#9A7B1A;
+  --text:#f1f5f9; --muted:#a09080; --quiet:#847868;
+  --line:rgba(212,175,55,0.15); --line-hi:rgba(212,175,55,0.3); --glow:rgba(212,175,55,0.2);
+  --font:'Manrope',-apple-system,'Helvetica Neue',Arial,sans-serif;
+  color-scheme:dark;
+}
+[hidden]{display:none!important}
+html,body{height:100%;background:var(--bg);color:var(--text);font-family:var(--font);overflow:hidden}
+body{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));-webkit-font-smoothing:antialiased}
+#scene{position:fixed;inset:0;display:block;width:100%;height:100%;touch-action:none;cursor:grab}
+#scene.dragging{cursor:grabbing} #scene.hover-string{cursor:pointer}
+.ui{position:fixed;z-index:5;pointer-events:none}
+.ui > *{pointer-events:auto}
+.glass{background:var(--glass);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:14px}
+button{font:inherit;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:8px 16px;cursor:pointer;transition:background-color .2s,border-color .2s,color .2s}
+button:hover{background:var(--surface-hi);border-color:var(--line-hi)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+button.on{color:#080808;background:var(--gold);border-color:var(--gold)}
+.brand{top:calc(16px + env(safe-area-inset-top,0px));left:max(16px,env(safe-area-inset-left,0px));padding:12px 16px}
+.brand h1{margin:0;font-size:16px;font-weight:800;letter-spacing:.04em;color:var(--gold)}
+.brand p{margin:4px 0 0;font-size:12px;color:var(--muted)}
+.tools{top:calc(16px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;max-width:60vw}
+.seg{display:flex;padding:4px;gap:4px}
+.seg button{border:0;padding:6px 12px;font-size:14px;border-radius:8px;background:transparent}
+.seg button.on{background:var(--gold);color:#080808}
+/* карта позвонков слева */
+.beads{left:max(16px,env(safe-area-inset-left,0px));top:50%;transform:translateY(-50%);padding:12px 8px;display:flex;flex-direction:column-reverse;gap:1px;max-height:70vh;overflow-y:auto}
+.bead{display:flex;align-items:center;gap:8px;border:0;background:transparent;padding:1px 8px;line-height:14px;border-radius:8px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.bead i{width:10px;height:10px;border-radius:50%;background:#c9545c;box-shadow:0 0 6px rgba(201,84,92,.6);transition:background-color .4s,box-shadow .4s}
+.bead.ok i{background:#5fd38a;box-shadow:0 0 8px #5fd38a}
+.bead.sel{color:var(--text);background:var(--surface-hi)}
+.bead.gap{margin-top:8px}
+/* глубина справа */
+.depth{right:max(16px,env(safe-area-inset-right,0px));top:50%;transform:translateY(-50%);padding:16px 12px;display:flex;flex-direction:column;align-items:center;gap:12px;font-size:12px;color:var(--muted)}
+.depth input{writing-mode:vertical-lr;height:180px;accent-color:var(--gold)}
+/* титр */
+.caption{left:50%;bottom:calc(96px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:min(760px,calc(100vw - 32px));text-align:center;pointer-events:none}
+.caption .sec{font-size:16px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--gold-2);min-height:16px}
+.caption .hint{margin-top:8px;font-size:14px;color:var(--muted);min-height:20px}
+.caption .hz{margin-top:8px;font-size:12px;letter-spacing:.08em;color:var(--quiet)}
+.bar .seg{border:1px solid var(--line);border-radius:14px}
+/* нижняя панель */
+.bar{left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:calc(100vw - 32px);padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:center}
+/* стартовый экран */
+.intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 40%,rgba(8,8,8,.35),rgba(8,8,8,.92) 70%);transition:opacity 1.2s}
+.intro.gone{opacity:0;pointer-events:none}
+.intro .card{max-width:560px;text-align:center;padding:32px 24px}
+.intro h2{margin:0;font-size:40px;font-weight:800;letter-spacing:.02em;background:linear-gradient(180deg,#f1f5f9,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent}
+.intro p{margin:16px auto 0;max-width:46ch;font-size:16px;line-height:1.6;color:var(--muted)}
+.intro .row{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-top:32px}
+.intro .big{padding:16px 24px;font-size:16px;font-weight:700}
+.intro .big.main{color:#080808;background:linear-gradient(180deg,var(--gold),var(--gold-2));border-color:var(--gold);box-shadow:0 8px 32px rgba(212,175,55,0.4)}
+.intro .small{margin-top:24px;font-size:12px;color:var(--quiet)}
+.intro .credit{margin-top:8px;font-size:12px;color:var(--quiet)}
+.credit-corner{left:max(16px,env(safe-area-inset-left,0px));bottom:calc(16px + env(safe-area-inset-bottom,0px));max-width:200px;font-size:12px;color:var(--quiet);pointer-events:none}
+.loading{position:fixed;inset:0;display:grid;place-items:center;z-index:11;color:var(--muted);font-size:14px;background:var(--bg);transition:opacity .8s}
+.loading.gone{opacity:0;pointer-events:none}
+@media (max-width:720px){
+  .brand,.depth{display:none}
+  .bar{left:16px;right:16px;transform:none;padding:8px;gap:8px}
+  .bar > button,.bar .seg{flex:1 1 100%}
+  .bar button{padding:8px;font-size:14px}
+  .bar .seg button{flex:1}
+  .caption .hint{font-size:12px}
+  .caption{width:calc(100vw - 64px)}
+  .beads{top:auto;bottom:calc(230px + env(safe-area-inset-bottom,0px));transform:none;max-height:40vh;padding:8px 4px}
+  .bead span{display:none}
+  .credit-corner{bottom:auto;top:calc(72px + env(safe-area-inset-top,0px))}
+  .caption{bottom:calc(136px + env(safe-area-inset-bottom,0px))}
+  .intro h2{font-size:28px}
+  .tools{max-width:70vw}
+}
+@media (max-height:760px) and (min-width:721px){.bead{padding:0 8px;line-height:14px}.bead.gap{margin-top:4px}.beads{max-height:calc(100vh - 140px)}}
+@media (prefers-reduced-motion:reduce){.intro,.loading{transition:none}}
+</style>
+<link rel="stylesheet" href="css/motion.css">
+<link rel="stylesheet" href="css/game.css">
+
+</head>
+<body>
+<canvas id="scene"></canvas>
+<div class="loading" id="loading"><div class="ld"><div class="ld-bar"><i></i></div><span class="ld-txt" id="ld-txt">Собираю позвоночник</span></div></div>
+
+<div class="ui brand glass"><h1>ЛИРА ПОЗВОНОЧНИКА</h1><p>24 позвонка · крестец · копчик · 78 струн</p></div>
+
+<div class="ui tools">
+  <div class="seg glass" role="group" aria-label="Пол">
+    <button id="g-f" class="on">Женщина</button><button id="g-m">Мужчина</button>
+  </div>
+  <div class="seg glass" role="group" aria-label="Звук">
+    <button id="s-music" class="on" title="Весь звук: струны и фон">Звук</button><button id="s-bg" class="on" title="Фоновый гул">Фон</button>
+  </div>
+</div>
+
+<nav class="ui beads glass" id="beads" aria-label="Позвонки"></nav>
+
+<div class="ui depth glass">
+  <span>Кожа</span>
+  <input id="depth" type="range" min="0" max="1" step="0.001" value="0" aria-label="Глубина взгляда">
+  <span>Кость</span>
+</div>
+
+<div class="ui credit-corner">BodyParts3D © DBCLS · MakeHuman · W3C WebXR</div>
+
+<div class="ui caption" aria-live="polite">
+  <div class="sec" id="cap-sec"></div>
+  <div class="align-line" id="cap-line" aria-hidden="true"><i></i></div>
+  <div class="hz" id="cap-hz" hidden></div>
+  <div class="hint" id="cap-hint"></div>
+</div>
+
+<div class="ui bar glass" id="handbar">
+  <div class="seg mode" role="group" aria-label="Режим">
+    <button id="m-auto">Автоматически</button><button id="m-hand" class="on">Вручную</button>
+  </div>
+  <button id="scramble">Сбить позвонки</button>
+</div>
+
+<div class="intro" id="intro">
+  <div class="card">
+    <h2>Лира позвоночника</h2>
+    <p>Сквозь кожу — к позвоночнику. Из пальцев рук к каждому позвонку идут три золотые струны. Натяни их — и позвонок встанет на своё место.</p>
+    <div class="row">
+      <button class="big main" id="start">Войти</button>
+    </div>
+    <p class="small">Лучше в наушниках. Тяните струны мышью или пальцем, позвонок можно покрутить.</p>
+    <p class="small credit">Анатомия: BodyParts3D © The Database Center for Life Science, CC BY-SA 2.1 Japan · фигура: MakeHuman, CC0 · руки: W3C WebXR Input Profiles, MIT</p>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{"three":"./vendor/three/three.module.js","three/addons/":"./vendor/three/addons/"}}
+</script>
+<script type="module" src="js/main.js"></script>
+
+<script>if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>

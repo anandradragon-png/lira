@@ -1,0 +1,30 @@
+// «Лаборатория» в мягком виде — для игрока (ТЗ 3.4). Тот же стенд, но:
+// без градусов и медицинских слов; позвонок «ждёт струн» — янтарный, «на месте» — золотой;
+// грудная клетка приглушена; свет тёплый; глубину взгляда выбирает она сама.
+// Версия Светланы (?coach=1) остаётся как была: углы, снимок, красный и зелёный.
+import { WAVE, ghostBoneMaterial } from '../js/materials.js';
+import { splitLetters } from '../js/ui-motion.js';
+
+export function softLab(app, content) {
+  const ui = content.ui, $ = (s) => document.querySelector(s);
+  WAVE.soft.value = 1;
+  document.body.classList.add('soft');
+
+  // надписи: только из content/ui.json
+  $('.brand h1').textContent = ui.lab.title;
+  $('.brand p').textContent = ui.lab.subtitle;
+  splitLetters($('.intro h2'), ui.game_name);
+  $('.intro .card p').textContent = ui.intro_text;
+  // частоты и числа на её экране не нужны — строка скрыта стилем body.soft (css/game.css)
+  $('#scramble').hidden = true;                                // «сбить» и «как на снимке» — не для неё
+  app.hints = { hand: ui.lab.hint_hand, auto: ui.lab.hint_auto };
+
+  // грудная клетка приглушена: рёбра — полупрозрачные, без цвета состояния
+  const ribMat = ghostBoneMaterial(0.32);
+  for (const b of app.spine.beads) for (const m of b.extra) if (m.userData.role === 'rib') m.material = ribMat;
+
+  // тёплый свет и чуть мягче контраст
+  const st = app.stage;
+  st.renderer.toneMappingExposure = 0.86;
+  st.scene.traverse((o) => { if (o.isDirectionalLight && o.color.getHex() === 0xffe2b8) o.color.setHex(0xffd2a0); });
+}

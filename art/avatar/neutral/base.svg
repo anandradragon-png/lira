@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 360"><defs><radialGradient id="s" cx="50%" cy="38%" r="70%"><stop offset="0" stop-color="#f1d9c8"/><stop offset="1" stop-color="#d9b8a2"/></radialGradient></defs>
+<path d="M126 224 L124 282 C96 290 62 300 46 320 L30 360 L270 360 L254 320 C238 300 204 290 176 282 L174 224 Z" fill="#e2c3ae"/><path d="M124 250 C140 262 160 262 176 250 L176 282 C160 290 140 290 124 282 Z" fill="#cfa991" opacity=".6"/>
+<path d="M80 140 C66 138 64 172 82 178 Z M220 140 C234 138 236 172 218 178 Z" fill="#e0bea7"/><path d="M150 58 C100 58 78 98 78 150 C78 200 104 240 150 244 C196 240 222 200 222 150 C222 98 200 58 150 58 Z" fill="url(#s)"/></svg>

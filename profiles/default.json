@@ -1,0 +1,30 @@
+{
+ "curves": [
+  {
+   "from": "T3",
+   "to": "T10",
+   "apex": "T7",
+   "cobb": 33,
+   "side": "right",
+   "rotation": 8
+  },
+  {
+   "from": "T10",
+   "to": "L5",
+   "apex": "L2",
+   "cobb": 47,
+   "side": "left",
+   "rotation": 15
+  }
+ ],
+ "kyphosis": {
+  "from": "T4",
+  "to": "T12",
+  "cobb": 15
+ },
+ "lordosis": {
+  "from": "L1",
+  "to": "L5",
+  "scale": 0.6
+ }
+}

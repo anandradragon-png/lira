@@ -1,0 +1,151 @@
+/* Игра «Лира» для игрока: мягкая палитра стенда и 2D-слой поверх него (Юпик, день, салон, альбом, песня).
+   Цвета — из канона (тёмный, золото), плюс янтарный для «ждёт струн». Красного на её экране нет. */
+:root{--amber:#C8702A;--amber-glow:rgba(200,112,42,0.55);--settled:#FFD45E;--card:rgba(16,14,12,0.86)}
+
+/* мягкая «Лаборатория»: точки списка — янтарь «ждёт», золото «на месте» */
+body.soft .bead i{background:var(--amber);box-shadow:0 0 6px var(--amber-glow)}
+body.soft .bead.ok i{background:var(--settled);box-shadow:0 0 10px var(--settled),0 0 2px #fff8e0}
+body.soft #cap-hz{display:none!important}
+
+/* меню разделов и «Стоп» */
+.game-nav{position:fixed;z-index:6;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:14px}
+.game-nav button{border:0;background:transparent;padding:8px 12px;font-size:14px;border-radius:8px;color:var(--muted)}
+.game-nav button.on{background:var(--gold);color:#080808}
+.game-stop{position:fixed;z-index:6;top:calc(68px + env(safe-area-inset-top,0px));right:max(16px,env(safe-area-inset-right,0px));font-size:14px;padding:8px 16px}
+body:not(.live) .game-nav,body:not(.live) .game-stop{opacity:0;pointer-events:none}
+
+/* карточка Юпика внизу */
+.sheet{position:fixed;z-index:7;left:50%;transform:translateX(-50%);bottom:calc(88px + env(safe-area-inset-bottom,0px));width:min(640px,calc(100vw - 32px));display:flex;gap:16px;align-items:flex-start;padding:16px;border-radius:20px;background:var(--card);animation:sheetIn .5s var(--ease-out,ease-out)}
+.sheet-yupik{flex:0 0 96px}
+.sheet-main{flex:1;min-width:0}
+.sheet-say{margin:0 0 8px;font-size:16px;line-height:1.5;color:var(--text);min-height:0}
+.sheet-say:empty{display:none}
+.sheet-say.in{animation:fadeUp .5s var(--ease-out,ease-out)}
+.sheet-body{font-size:14px;line-height:1.55;color:var(--muted)}
+.sheet-body h3{margin:4px 0;font-size:20px;color:var(--gold);font-weight:700}
+.sheet-body small{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--quiet)}
+.sheet-body p{margin:8px 0}
+.sheet-actions{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:12px}
+.sheet-actions:empty{display:none}
+.sheet-actions button{font-size:14px}
+body.sheet-open .caption{opacity:0;transition:opacity .3s}
+@keyframes sheetIn{from{opacity:0;translate:0 16px}}
+
+/* Юпик */
+.yupik{position:relative;width:96px}
+.yupik-pic img,.yupik-pic svg{display:block;width:96px;height:96px;object-fit:contain;transition:filter .6s,transform .6s}
+.yupik[data-state="sleep"] .yupik-pic img,.yupik[data-state="sleep"] .yupik-pic svg{filter:brightness(.7) saturate(.6);transform:rotate(-6deg) scale(.94)}
+.yupik[data-state="sleep"]::after{content:'z z';position:absolute;top:-4px;right:4px;font-size:14px;letter-spacing:.2em;color:var(--muted);animation:breathe 2.4s ease-in-out infinite}
+.yupik.hop .yupik-pic{animation:hop .6s var(--ease-spring,ease-out)}
+@keyframes hop{40%{transform:translateY(-12px) scale(1.06)}}
+.yupik-feathers{display:flex;gap:2px;justify-content:center;margin-top:4px}
+.yupik-feathers i{width:6px;height:14px;border-radius:6px 6px 2px 2px;background:var(--line-hi)}
+.yupik-feathers i.on{background:linear-gradient(180deg,var(--settled),var(--gold-2));box-shadow:0 0 6px var(--gold)}
+
+/* глава, карта, перо, факты */
+.chapter .mystery{font-style:italic;color:var(--text)}
+.soon{color:var(--gold-2)}
+.fact{padding:8px 12px;border-left:2px solid var(--gold-3);background:var(--surface);border-radius:8px}
+.choices{display:flex;flex-wrap:wrap;gap:8px}
+.dar-card{display:flex;gap:16px;align-items:center;padding:12px;border:1px solid var(--line-hi);border-radius:14px;background:var(--surface)}
+.dar-card img{width:88px;height:88px;object-fit:contain;flex:0 0 88px;padding:8px;border-radius:50%;background:radial-gradient(circle,#f1f5f9 55%,#e6d9bd);box-shadow:0 0 0 1px var(--line-hi),0 8px 25px rgba(212,175,55,0.15)}
+.dar-card.rare{border-color:var(--gold);box-shadow:0 8px 32px rgba(212,175,55,0.4)}
+.feather-big{width:48px;height:112px;margin:8px auto;border-radius:48px 48px 8px 8px;background:linear-gradient(180deg,var(--settled),var(--gold),var(--gold-3));box-shadow:0 0 24px var(--gold);animation:pop .8s var(--ease-spring,ease-out)}
+.time b{font-size:20px;color:var(--gold)}
+.words input{display:block;width:100%;margin:8px 0;padding:8px 12px;font:inherit;font-size:16px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px}
+.words input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* «Найди шум»: глаза закрыты — сцена гаснет, круг дышит */
+body.eyes-closed #scene{filter:brightness(.25);transition:filter 1.2s}
+#scene{transition:filter 1.2s}
+.breath-ring{display:grid;place-items:center;width:96px;height:96px;margin:8px auto;border-radius:50%;border:2px solid var(--gold-3);animation:ring 6s ease-in-out infinite}
+.breath-ring b{font-size:28px;color:var(--gold);line-height:1}
+.breath-ring small{margin-top:-24px}
+@keyframes ring{50%{transform:scale(1.18);border-color:var(--gold)}}
+.bead.noise{color:var(--text);background:var(--surface-hi)}
+.bead.noise i{outline:2px solid var(--settled);outline-offset:2px}
+
+/* полноэкранные разделы */
+.screen{position:fixed;inset:0;z-index:8;overflow:auto;background:rgba(8,8,8,.97);padding:calc(72px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) calc(24px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px))}
+body.screen-open .game-nav,body.screen-open .game-stop{z-index:9}
+
+@media (max-width:720px){
+  .game-nav{top:calc(64px + env(safe-area-inset-top,0px));max-width:calc(100vw - 32px);overflow-x:auto}
+  .game-nav button{padding:8px 8px;font-size:12px}
+  .game-stop{top:calc(16px + env(safe-area-inset-top,0px));right:auto;left:max(16px,env(safe-area-inset-left,0px))}
+  .sheet{bottom:calc(136px + env(safe-area-inset-bottom,0px));flex-direction:column;gap:8px;padding:12px}
+  .sheet-yupik{flex:0 0 auto;align-self:center}
+  .yupik,.yupik-pic img,.yupik-pic svg{width:72px;height:72px}
+  .yupik{height:auto}
+  body.soft .credit-corner{top:calc(112px + env(safe-area-inset-top,0px))}
+  body.sheet-open .beads{opacity:.2;pointer-events:none;transition:opacity .3s}
+  body.sheet-open.noise-pick .beads{opacity:1;pointer-events:auto}
+}
+@media (prefers-reduced-motion:reduce){.sheet,.yupik.hop .yupik-pic,.feather-big,.breath-ring{animation:none}}
+
+/* аватар: слои-маски, окрашенные цветом */
+.avatar{position:relative;aspect-ratio:300/360;width:100%;max-width:300px}
+.av-layer{position:absolute;inset:0;width:100%;height:100%;display:block}
+i.av-layer{-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/contain no-repeat}
+
+/* салон */
+.salon,.album,.coach{max-width:960px;margin:0 auto;color:var(--text)}
+.salon header h2,.album header h2,.coach h2{margin:0;font-size:28px;color:var(--gold)}
+.salon header p,.album header p{margin:4px 0 12px;color:var(--muted)}
+.salon-tabs,.layer-tabs{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.salon-tabs button,.layer-tabs button{font-size:14px;padding:6px 12px}
+.salon-tabs button.on,.layer-tabs button.on{background:var(--gold);color:#080808;border-color:var(--gold)}
+.salon-look{display:grid;grid-template-columns:minmax(200px,300px) 1fr;gap:24px;align-items:start}
+.salon-stage{background:radial-gradient(ellipse at 50% 40%,rgba(212,175,55,0.12),transparent 70%);border-radius:20px}
+.swatches{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0 16px}
+.sw{width:36px;height:36px;padding:0;border-radius:50%;background:var(--c);border:2px solid var(--line)}
+.sw.day{box-shadow:0 0 0 2px var(--gold-3)}
+.sw.on{border-color:#f1f5f9;transform:scale(1.12)}
+.sw.none{width:auto;padding:0 12px;border-radius:14px;background:var(--surface);font-size:12px}
+.strength{display:flex;gap:12px;align-items:center;font-size:14px;color:var(--muted)}
+.strength input{flex:1;accent-color:var(--gold)}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin-top:16px}
+.saved{color:var(--gold);font-size:14px}
+.chart-wrap canvas{display:block;width:min(360px,100%);height:auto;border-radius:14px;touch-action:none;box-shadow:0 8px 25px rgba(212,175,55,0.15)}
+.photo{display:inline-flex;align-items:center;padding:8px 16px;border:1px solid var(--line);border-radius:14px;background:var(--surface);cursor:pointer;font-size:14px}
+.hint{color:var(--muted);font-size:14px}
+
+/* альбом */
+.album .sky{position:relative;padding:32px 0 16px;overflow:hidden}
+.album .sky i{position:absolute;width:3px;height:3px;border-radius:50%;background:var(--settled);box-shadow:0 0 6px var(--gold);animation:breathe 3s ease-in-out infinite}
+.album section{margin-top:24px}
+.album h3{font-size:16px;color:var(--gold-2);font-weight:600}
+.album .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:12px}
+.album figure{margin:0;padding:8px;border:1px solid var(--line);border-radius:14px;background:var(--surface);text-align:center}
+.album figure img{width:100%;border-radius:8px}
+.album figure.card img{width:72px;height:72px;padding:6px;border-radius:50%;background:#f1f5f9}
+.album figure.rare{border-color:var(--gold)}
+.album figcaption{margin-top:6px;font-size:12px;color:var(--muted)}
+.album .feather .feather-big{width:24px;height:56px;animation:none}
+.album .empty{color:var(--muted)}
+
+@media (max-width:720px){
+  .salon-look{grid-template-columns:1fr}
+  .salon-stage{max-width:240px;margin:0 auto}
+}
+
+/* «Песня позвоночника»: весь экран — поле для такта, карточка и меню поверх */
+.tap-zone{position:fixed;inset:0;z-index:5;touch-action:none;cursor:pointer}
+.song-flash{min-height:28px;margin:0;font-size:20px;font-weight:700;color:var(--gold)}
+.song-flash.in{animation:pop .5s var(--ease-spring,ease-out)}
+
+/* экран Светланы и отправка */
+.coach-open{position:fixed;z-index:6;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%)}
+.screen.coach .close{float:right}
+.coach .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:16px 0}
+.coach .stats div{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.coach .stats small{display:block;font-size:12px;color:var(--quiet)}
+.coach .stats b{font-size:20px;color:var(--gold);font-variant-numeric:tabular-nums}
+.coach .log{list-style:none;padding:0;margin:0;font-size:14px;color:var(--muted)}
+.coach .log li{padding:6px 0;border-bottom:1px solid var(--line)}
+.coach .log span{color:var(--quiet);font-variant-numeric:tabular-nums;margin-right:8px}
+.coach .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin-top:16px}
+.coach figure{margin:0;padding:8px;border:1px solid var(--line);border-radius:14px}
+.coach figure img{width:100%;border-radius:8px}
+.album .send{margin-top:6px;font-size:12px;padding:4px 10px}
+body.soft #scramble{display:none!important}
