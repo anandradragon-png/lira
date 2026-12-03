@@ -73,9 +73,11 @@ body.screen-open .game-nav,body.screen-open .game-stop{z-index:9}
   .game-nav{top:calc(64px + env(safe-area-inset-top,0px));max-width:calc(100vw - 32px);overflow-x:auto}
   .game-nav button{padding:8px 8px;font-size:12px}
   .game-stop{top:calc(16px + env(safe-area-inset-top,0px));right:auto;left:max(16px,env(safe-area-inset-left,0px))}
-  .sheet{bottom:calc(136px + env(safe-area-inset-bottom,0px));flex-direction:column;gap:8px;padding:12px}
-  .sheet-yupik{flex:0 0 auto;align-self:center}
-  .yupik,.yupik-pic img,.yupik-pic svg{width:72px;height:72px}
+  .sheet{bottom:calc(136px + env(safe-area-inset-bottom,0px));gap:10px;padding:12px}
+  .sheet-yupik{flex:0 0 56px}
+  .yupik,.yupik-pic img,.yupik-pic svg{width:56px;height:56px}
+  .yupik-feathers i{width:4px;height:10px}
+  .sheet-say{font-size:14px}
   .yupik{height:auto}
   body.soft .credit-corner{top:calc(112px + env(safe-area-inset-top,0px))}
   body.sheet-open .beads{opacity:.2;pointer-events:none;transition:opacity .3s}
@@ -160,3 +162,4 @@ body.soft .tools [aria-label="Пол"]{display:none}
   body.soft .game-nav{top:calc(112px + env(safe-area-inset-top,0px))}
   body.soft .credit-corner{top:calc(164px + env(safe-area-inset-top,0px))}
 }
+.screen .back{position:sticky;top:0;z-index:1;margin-bottom:16px;font-size:14px;padding:8px 16px}

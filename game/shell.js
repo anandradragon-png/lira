@@ -24,6 +24,7 @@ export class Shell {
     this.yupik = new Yupik(root.querySelector('.sheet-yupik'));
     this.yupik.feathers(progress.s.feathers.length);
     root.querySelector('.game-stop').onclick = () => this.stop();
+    addEventListener('keydown', (e) => { if (e.key === 'Escape' && !this.screen.hidden) this.stop(); });
   }
 
   // Раздел меню. open(shell) показывает раздел, close() убирает его.
@@ -77,7 +78,16 @@ export class Shell {
   hide() { this.sheet.hidden = true; document.body.classList.remove('sheet-open'); }
 
   // Полноэкранный раздел (салон, альбом, экран Светланы)
-  showScreen(node) { this.screen.innerHTML = ''; this.screen.appendChild(node); this.screen.hidden = false; document.body.classList.add('screen-open'); }
+  // Полноэкранный раздел всегда с кнопкой «Назад» (и Esc) — обратно к струне
+  showScreen(node) {
+    this.screen.innerHTML = '';
+    const back = document.createElement('button');
+    back.type = 'button'; back.className = 'back'; back.textContent = '← ' + this.content.ui.buttons.back;
+    back.onclick = () => this.stop();
+    this.screen.append(back, node);
+    this.screen.hidden = false;
+    document.body.classList.add('screen-open');
+  }
   hideScreen() { this.screen.hidden = true; this.screen.innerHTML = ''; document.body.classList.remove('screen-open'); }
 }
 

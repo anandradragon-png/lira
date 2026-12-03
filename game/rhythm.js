@@ -26,7 +26,7 @@ export class Rhythm {
   intro() {
     const ui = this.C.ui.song, sung = this.P.s.songs.some((s) => s.date === today());
     this.shell.hideScreen();
-    this.app.fly(this.app.profile ? 'xray' : 'spine', 2);
+    this.app.fly(this.app.profile ? 'xray' : 'whole', 2);
     this.shell.say({ text: this.C.lines.song[0], body: `<p>${esc(sung ? ui.once_today : ui.tap)}</p>`,
       actions: [{ label: this.C.ui.buttons.next, primary: true, onClick: () => this.play() }] });
   }
@@ -46,6 +46,7 @@ export class Rhythm {
   play() {
     const ui = this.C.ui.song;
     this.stop();
+    this.app.fly(this.app.profile ? 'xray' : 'whole', 1.2);     // и при «Ещё раз» — снова весь позвоночник в кадре
     const zone = document.createElement('div');                 // во время песни касание = такт, а не поворот позвонка
     zone.className = 'tap-zone';
     zone.onpointerdown = (e) => { e.preventDefault(); this.tap(); };

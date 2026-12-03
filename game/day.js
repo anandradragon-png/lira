@@ -69,7 +69,7 @@ export class Day {
   // 2. «Найди шум»: 20 секунд с закрытыми глазами, потом коснуться 2–3 бусин. Правильных ответов нет.
   noise() {
     const { C, ui, shell } = this;
-    this.app.fly(this.app.profile ? 'xray' : 'spine', 2.4);
+    this.app.fly(this.app.profile ? 'xray' : 'whole', 2.4);
     shell.say({ text: C.lines.find_noise[0], body: `<p class="listen">${esc(ui.day.noise_listen)}</p>`, actions: [
       { label: ui.buttons.skip, onClick: () => this.tuneStep(true) },
       { label: ui.buttons.eyes_closed, primary: true, onClick: () => this.listen() }] });
