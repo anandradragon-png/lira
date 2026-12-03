@@ -4,6 +4,7 @@
 // Версия Светланы (?coach=1) остаётся как была: углы, снимок, красный и зелёный.
 import { WAVE, ghostBoneMaterial } from '../js/materials.js';
 import { splitLetters } from '../js/ui-motion.js';
+import { applyProfile } from '../js/profile.js';
 
 export function softLab(app, content) {
   const ui = content.ui, $ = (s) => document.querySelector(s);
@@ -22,6 +23,23 @@ export function softLab(app, content) {
   // грудная клетка приглушена: рёбра — полупрозрачные, без цвета состояния
   const ribMat = ghostBoneMaterial(0.32);
   for (const b of app.spine.beads) for (const m of b.extra) if (m.userData.role === 'rib') m.material = ribMat;
+
+  // «Мой / стандартный» позвоночник: выбор в «Лаборатории». День и «Настройка» всегда начинаются с её формы.
+  const seg = document.createElement('div');
+  seg.className = 'seg glass'; seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', ui.lab.shape_label);
+  seg.innerHTML = `<button id="shape-mine" class="on" type="button"></button><button id="shape-std" type="button"></button>`;
+  seg.children[0].textContent = ui.lab.shape_mine; seg.children[1].textContent = ui.lab.shape_standard;
+  $('.tools').prepend(seg);
+  app.setShape = (mine) => {
+    if (mine) applyProfile(app.spine, app.profile);
+    else { for (const b of app.spine.beads) b.mis0 = null; app.spine.restore(true); }   // обычный позвоночник со случайными «зажимами»
+    for (const s of app.strings.list) s.tighten = null;
+    app.shapeMine = mine;
+    seg.children[0].classList.toggle('on', mine); seg.children[1].classList.toggle('on', !mine);
+  };
+  app.shapeMine = true;
+  seg.children[0].onclick = () => !app.shapeMine && app.setShape(true);
+  seg.children[1].onclick = () => app.shapeMine && app.setShape(false);
 
   // тёплый свет и чуть мягче контраст
   const st = app.stage;

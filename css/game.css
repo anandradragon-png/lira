@@ -149,3 +149,14 @@ i.av-layer{-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/c
 .coach figure img{width:100%;border-radius:8px}
 .album .send{margin-top:6px;font-size:12px;padding:4px 10px}
 body.soft #scramble{display:none!important}
+
+/* панели не выделяются как текст от касаний и перетаскиваний (поля ввода — можно) */
+.ui,.game,.sheet,.screen,.intro,#scene{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.game input,.screen input{-webkit-user-select:text;user-select:text}
+
+/* её версия: выбор пола не нужен (фигура женская); на телефоне меню разделов — под кнопками «позвоночник» и «звук» */
+body.soft .tools [aria-label="Пол"]{display:none}
+@media (max-width:720px){
+  body.soft .game-nav{top:calc(112px + env(safe-area-inset-top,0px))}
+  body.soft .credit-corner{top:calc(164px + env(safe-area-inset-top,0px))}
+}

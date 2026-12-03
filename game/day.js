@@ -21,8 +21,10 @@ export class Day {
   cleanup() { clearInterval(this.timer); this.app.pickHook = null; document.body.classList.remove('noise-pick'); this.tuning.cancel(); document.body.classList.remove('eyes-closed'); this.mark([]); }
 
   // 1. Привет. После перерыва — сначала сон Юпика. Новая глава — её открытка.
+  // День всегда идёт на её позвоночнике: если в «Лаборатории» был стандартный, возвращаем её форму.
   hello() {
     const { C, P, ui, shell } = this;
+    if (this.app.shapeMine === false) this.app.setShape(true);
     if (P.dayDone()) {
       return shell.say({ text: line(C, 'hello'), body: `<p>${esc(ui.day.again_today)}</p>`, actions: [
         { label: ui.nav.lab, onClick: () => shell.stop() },
@@ -40,6 +42,7 @@ export class Day {
       if (first) text = C.chapters[0].yupik;
       if (next) body = `<p class="soon">${esc(ui.day.chapter_soon)} ${esc(humanDate(next.opens))}</p>`;
     }
+    if (!first) body += `<p>${esc(line(C, 'string_loosened'))}</p>`;   // новый день — снова её форма: «за ночь струна чуть ослабла»
     shell.say({ text, body, actions: [
       { label: ui.buttons.not_today, onClick: () => this.notToday() },
       { label: ui.buttons.next, primary: true, onClick: () => {
@@ -100,32 +103,29 @@ export class Day {
 
   mark(ids) { for (const b of this.app.spine.beads) this.app.panel.beadEls.get(b.id)?.classList.toggle('noise', ids.includes(b.id)); }
 
-  // 3. «Настройка»: выбрать бусину (из «шумных» и бусины дня), тянуть струнки, пока звук не станет ровным.
+  // 3. «Настройка» — по очереди по тем бусинам, что она отметила в «Найди шум». Не отметила — бусина дня.
   tuneStep(reward, chosen = this.P.s.noise[today()] ?? []) {
-    const { C, ui, shell } = this, bead = beadOfDay(C.chapters);
-    const ids = [...new Set([...chosen, bead])].slice(0, 4);
-    const box = document.createElement('div');
-    box.innerHTML = `<p class="fact"><b>${esc(ui.day.bead_of_day)} · ${esc(this.name(bead))}</b><br>${esc(C.facts[bead])}</p><p>${esc(ui.day.tuning_pick)}</p><div class="choices"></div>`;
-    for (const id of ids) {
-      const b = document.createElement('button');
-      b.type = 'button'; b.textContent = this.name(id);
-      b.onclick = () => this.tune(id, reward);
-      box.querySelector('.choices').appendChild(b);
-    }
     this.mark([]);
-    shell.say({ text: '', body: box, actions: [] });
+    this.queue = chosen.length ? [...chosen] : [beadOfDay(this.C.chapters)];
+    this.tunedAny = false;
+    this.tuneNext(reward);
   }
 
-  tune(id, reward) {
-    const { C, ui, shell, P } = this;
-    shell.say({ text: ui.day.tuning_go, body: `<p class="fact">${esc(C.facts[id])}</p>`, actions: [{ label: ui.buttons.skip, onClick: () => { this.tuning.cancel(); this.after(reward, false); } }] });
+  tuneNext(reward) {
+    const id = this.queue.shift();
+    if (!id) return this.after(reward, this.tunedAny);
+    const { C, ui, shell, P } = this, left = this.queue.length;
+    const next = () => this.tuneNext(reward);
+    shell.say({ text: ui.day.tuning_go, body: `<p class="fact"><b>${esc(this.name(id))}</b><br>${esc(C.facts[id])}</p>`,
+      actions: [{ label: ui.buttons.skip, onClick: () => { this.tuning.cancel(); next(); } }] });
     this.tuning.start(id, (raw) => {
       const sec = +raw.toFixed(1), prev = P.tuned(id, sec), faster = prev != null && sec < prev;
+      this.tunedAny = true;
       const praise = faster ? C.lines.tuning_praise[2] : line(C, 'tuning_praise');
       const s = ui.day.tuning_seconds;
-      const body = `<p class="time"><b>${esc(ui.day.tuning_time)}: ${sec.toFixed(1)} ${esc(s)}</b>${prev != null ? `<br><small>${esc(ui.day.tuning_prev)}: ${prev} ${esc(s)}</small>` : ''}</p>`;
+      const body = `<p class="time"><b>${esc(this.name(id))} · ${esc(ui.day.tuning_time)}: ${sec.toFixed(1)} ${esc(s)}</b>${prev != null ? `<br><small>${esc(ui.day.tuning_prev)}: ${prev} ${esc(s)}</small>` : ''}</p>`;
       shell.yupik.hop();
-      shell.say({ text: praise, body, actions: [{ label: ui.buttons.next, primary: true, onClick: () => this.after(reward, true) }] });
+      shell.say({ text: praise, body, actions: [{ label: left ? this.name(this.queue[0]) : ui.buttons.next, primary: true, onClick: next }] });
     });
   }
 

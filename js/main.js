@@ -126,6 +126,7 @@ async function boot() {
   frame();
   app.panel.ready();
   window.__app = app;
+  app.frame = frame;                              // один кадр вручную — для проверки в скрытой вкладке, где браузер не крутит анимацию
 }
 
 const clock = new THREE.Clock();

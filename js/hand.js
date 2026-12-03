@@ -28,6 +28,12 @@ export class Hand {
 
   down(e) {
     if (e.target !== this.canvas || (e.button ?? 0) !== 0 || !e.isPrimary) return;   // второй палец — это щипок (zoom.js)
+    // игра «Найди шум»: касание позвонка — только выбор (без поворота и струн), засчитывается, когда палец поднят
+    if (this.app.pickHook) {
+      const bead = this.pickBead(e);
+      if (bead) this.drag = { kind: 'pick', bead, x: e.clientX, y: e.clientY, moved: 0 };
+      return;
+    }
     const { strings, stage } = this.app;
     const r = this.canvas.getBoundingClientRect();
     const hit = strings.pick(e.clientX - r.left, e.clientY - r.top, stage.camera, r.width, r.height);
@@ -66,7 +72,7 @@ export class Hand {
     }
     const dx = e.clientX - d.x, dy = e.clientY - d.y;
     d.x = e.clientX; d.y = e.clientY; d.moved += Math.abs(dx) + Math.abs(dy);
-    if (d.moved < 4) return;
+    if (d.kind === 'pick' || d.moved < 4) return;
     this.canvas.classList.add('dragging');
     spine.twist(d.bead, dy * 0.005, dx * 0.007, e.shiftKey ? dx * 0.005 : 0);
     d.bead.align = 0;
@@ -85,6 +91,11 @@ export class Hand {
     const d = this.drag;
     if (!d) return;
     const { strings, stage } = this.app;
+    if (d.kind === 'pick') {
+      this.drag = null;
+      if (d.moved < 8) this.app.pickHook?.(d.bead);                // палец почти не сдвинулся — это касание, а не поворот камеры
+      return;
+    }
     if (d.kind === 'string') {
       const s = d.hit.s, len = d.d.length();
       s.pull = null;
