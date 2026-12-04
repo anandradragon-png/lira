@@ -157,6 +157,7 @@ export class Day {
         <div><small>${esc(d.card_title)}${card.rare ? ' · ' + esc(d.card_rare) : ''}</small><h3>${esc(card.name)}</h3>
         <p><b>${esc(d.card_field)}:</b> ${esc(card.field)}${card.color ? `<br><b>${esc(d.card_color)}:</b> ${esc(card.color)}` : ''}${card.symbol ? `<br><b>${esc(d.card_symbol)}:</b> ${esc(card.symbol)}` : ''}</p></div></div>`,
       actions: [
+        ...(shell.sections.draw ? [{ label: ui.nav.draw, onClick: () => { this.bye(true); shell.open('draw'); } }] : []),
         ...(shell.sections.salon ? [{ label: ui.nav.salon, onClick: () => { this.bye(true); shell.open('salon'); } }] : []),
         { label: ui.buttons.next, primary: true, onClick: () => this.bye() }] });
   }

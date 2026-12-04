@@ -4,6 +4,7 @@ import { Shell } from './shell.js';
 import { Day } from './day.js';
 import { Salon } from './salon.js';
 import { Album } from './album.js';
+import { Figures } from './figures.js';
 import { Rhythm } from './rhythm.js';
 import { openSync } from './sync.js';
 
@@ -23,6 +24,7 @@ export function startGame(app) {
   shell.section('lab', { open: (sh) => { sh.hide(); sh.hideScreen(); } });
   app.game.song = new Rhythm(app, shell);
   app.game.salon = new Salon(app, shell);
+  app.game.draw = new Figures(app, shell);
   app.game.album = new Album(app, shell);
 
   // журнал для Светланы — в фоне; без базы игра просто работает на устройстве

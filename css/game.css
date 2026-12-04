@@ -163,3 +163,30 @@ body.soft .tools [aria-label="Пол"]{display:none}
   body.soft .credit-corner{top:calc(164px + env(safe-area-inset-top,0px))}
 }
 .screen .back{position:sticky;top:0;z-index:1;margin-bottom:16px;font-size:14px;padding:8px 16px}
+
+/* «Рисунок»: человечки из фигур */
+.figures{max-width:960px;margin:0 auto;color:var(--text)}
+.figures h2{margin:0;font-size:28px;color:var(--gold)}
+.fig-wrap{display:grid;grid-template-columns:auto minmax(220px,360px) 1fr;gap:16px;align-items:start;margin-top:12px}
+.fig-shapes{display:grid;grid-template-columns:repeat(2,44px);gap:6px}
+.fig-shapes button{width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--gold)}
+.fig-board{width:100%;height:auto;border-radius:14px;touch-action:none;box-shadow:0 8px 25px rgba(212,175,55,0.15);cursor:pointer}
+.fig-board .sel{filter:drop-shadow(0 0 2px #D4AF37) drop-shadow(0 0 4px #D4AF37)}
+.fig-tools{display:flex;flex-wrap:wrap;gap:6px}
+.fig-tools button{font-size:12px;padding:6px 10px}
+.fig-tools button:disabled{opacity:.35}
+.fig-tools .pen.on{background:var(--gold);color:#080808;border-color:var(--gold)}
+@media (max-width:720px){
+  body.soft .screen{padding-top:calc(164px + env(safe-area-inset-top,0px))}       /* под меню разделов */
+  .figures header{display:none}                                                    /* подсказка уже в кнопках, место — листу */
+  .fig-wrap{grid-template-columns:1fr;gap:8px;margin-top:0}
+  .fig-wrap>*{min-width:0}                                                         /* длинные ряды прокручиваются внутри, а не раздвигают экран */
+  .fig-board{order:1;display:block;width:min(100%,30vh);margin:0 auto}
+  .fig-shapes{order:2;display:flex;gap:6px;overflow-x:auto;padding-bottom:4px}
+  .fig-shapes button{flex:0 0 40px;width:40px;height:40px}
+  .fig-side{order:3}
+  .fig-colors{flex-wrap:nowrap;overflow-x:auto;margin:4px 0 8px;padding:2px}
+  .fig-colors .sw{flex:0 0 32px;width:32px;height:32px}
+  .fig-tools{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
+  .fig-tools button{flex:0 0 auto}
+}
