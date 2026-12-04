@@ -15,8 +15,16 @@ export class Panel {
       $(b).onclick = () => { fb(); $(b).classList.add('on'); $(a).classList.remove('on'); };
     };
     pair('g-f', 'g-m', () => app.setGender(true), () => app.setGender(false));
-    $('s-bg').onclick = (e) => { app.lyre.setBackground(!app.lyre.bgOn); e.currentTarget.classList.toggle('on', app.lyre.bgOn); };
-    $('s-music').onclick = (e) => { app.lyre.setOn(!app.lyre.on); e.currentTarget.classList.toggle('on', app.lyre.on); };
+    // на кнопках видно состояние: «Звук вкл / выкл», «Фон вкл / выкл»
+    const sound = () => {
+      const L = app.lyre;
+      for (const [id, on, name] of [['s-music', L.on, 'Звук'], ['s-bg', L.bgOn, 'Фон']]) {
+        $(id).classList.toggle('on', on); $(id).setAttribute('aria-pressed', on); $(id).textContent = `${name} ${on ? 'вкл' : 'выкл'}`;
+      }
+    };
+    $('s-bg').onclick = () => { app.lyre.setBackground(!app.lyre.bgOn); sound(); };
+    $('s-music').onclick = () => { app.lyre.setOn(!app.lyre.on); sound(); };
+    sound();
     $('depth').oninput = (e) => app.setDepth(+e.target.value, true);
     $('scramble').onclick = () => app.scramble();
     $('m-auto').onclick = () => app.setMode('auto');

@@ -5,7 +5,13 @@ import { SPINE_HZ } from './vibration.js';
 const PENTA = [0, 2, 4, 7, 9];
 
 export class Lyre {
-  constructor() { this.ctx = null; this.on = true; this.bgOn = true; }
+  // Выбор «звук / фон» запоминается на устройстве: выключила — при следующем заходе тоже тихо.
+  constructor() {
+    this.ctx = null; this.on = true; this.bgOn = true;
+    try { const p = JSON.parse(localStorage.getItem('lira.sound') ?? '{}'); this.on = p.on ?? true; this.bgOn = p.bg ?? true; } catch { /* приватный режим */ }
+  }
+
+  save() { try { localStorage.setItem('lira.sound', JSON.stringify({ on: this.on, bg: this.bgOn })); } catch { /* приватный режим */ } }
 
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -22,7 +28,8 @@ export class Lyre {
     this.bus = ctx.createGain(); this.bus.connect(this.dry); this.bus.connect(this.wet);
     this.drone();
     // страницу скрыли (другая вкладка, свернули окно) — звук замолкает, вернулись — продолжается
-    document.addEventListener('visibilitychange', () => (document.hidden ? ctx.suspend() : ctx.resume()));
+    document.addEventListener('visibilitychange', () => (document.hidden ? ctx.suspend() : this.on && ctx.resume()));
+    if (!this.on) ctx.suspend();
   }
 
   impulse(sec) {
@@ -49,16 +56,22 @@ export class Lyre {
 
   // Фон (тихий гул) включается и выключается отдельно от струн.
   setBackground(on) {
-    this.bgOn = on;
+    this.bgOn = on; this.save();
     if (!this.droneGain) return;
     const g = this.droneGain.gain, t = this.ctx.currentTime;
     g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
     g.setTargetAtTime(on ? 0.05 : 0, t, 0.4);
   }
 
+  // Выключить — значит тишина наверняка: громкость гаснет за полсекунды, потом звук в браузере останавливается целиком.
   setOn(on) {
-    this.on = on;
-    if (this.master) this.master.gain.setTargetAtTime(on ? 0.9 : 0, this.ctx.currentTime, 0.2);
+    this.on = on; this.save();
+    if (!this.master) return;
+    const g = this.master.gain, t = this.ctx.currentTime;
+    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
+    g.setTargetAtTime(on ? 0.9 : 0, t, on ? 0.2 : 0.08);
+    clearTimeout(this.offTimer);
+    if (on) this.ctx.resume(); else this.offTimer = setTimeout(() => !this.on && this.ctx.suspend(), 500);
   }
 
   noteFor(index, k) {
