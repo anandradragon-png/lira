@@ -3,11 +3,14 @@
 // нижние — боковой частью вверх («ручка ведра»). Грудина с хрящами уходит вверх и вперёд.
 import * as THREE from 'three';
 
-const RATE = 14 / 60;
+let RATE = 14 / 60, PHASE = 0;
+
+// Сменить ритм (вдохов в минуту) без скачка: фаза пересчитывается, чтобы рёбра не дёрнулись.
+export function setRate(perMinute, time) { const f = time * RATE + PHASE; RATE = perMinute / 60; PHASE = f - time * RATE; }
 
 // −1 — полный выдох, +1 — полный вдох.
 export function breath(time) {
-  const f = (time * RATE) % 1;
+  const f = (((time * RATE + PHASE) % 1) + 1) % 1;
   return f < 0.4 ? -Math.cos(Math.PI * f / 0.4) : Math.cos(Math.PI * (f - 0.4) / 0.6);
 }
 

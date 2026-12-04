@@ -13,6 +13,8 @@ const blank = () => ({
   feathers: [],      // номера глав, чьё перо получено
   looks: [], drawings: [], songs: [],
   words: [],         // три слова про «новую себя»
+  attended: {},      // бусина → даты, когда она её чувствовала (отмечала в «шуме» или настраивала с ощущением)
+  feelings: [],      // { date, bead, feel } — её слова-ощущения после настройки
   log: []            // { date, kind, detail } — для экрана Светланы
 });
 
@@ -20,12 +22,14 @@ const blank = () => ({
 function merge(a, b) {
   const out = { ...a, ...b };
   for (const k of ['days', 'feathers']) out[k] = [...new Set([...(a[k] ?? []), ...(b[k] ?? [])])].sort((x, y) => (x > y) - (x < y));
-  for (const k of ['cards', 'looks', 'drawings', 'songs', 'log']) {
+  for (const k of ['cards', 'looks', 'drawings', 'songs', 'log', 'feelings']) {
     const seen = new Set(), list = [];
     for (const x of [...(a[k] ?? []), ...(b[k] ?? [])]) { const key = JSON.stringify(x); if (!seen.has(key)) { seen.add(key); list.push(x); } }
     out[k] = list;
   }
   for (const k of ['done', 'noise']) out[k] = { ...(a[k] ?? {}), ...(b[k] ?? {}) };
+  out.attended = { ...(a.attended ?? {}) };
+  for (const [id, d] of Object.entries(b.attended ?? {})) out.attended[id] = [...new Set([...(out.attended[id] ?? []), ...d])].sort();
   out.tuning = { ...(a.tuning ?? {}) };
   for (const [id, t] of Object.entries(b.tuning ?? {})) out.tuning[id] = Math.min(t, out.tuning[id] ?? Infinity);
   return out;
@@ -74,7 +78,22 @@ export class Progress {
   dayDone() { return !!this.s.done[today()]; }
   finishDay() { this.s.done[today()] = true; this.save(); }
 
-  setNoise(ids) { this.s.noise[today()] = ids; this.did('noise', ids.join(' ')); }
+  setNoise(ids) { this.s.noise[today()] = ids; for (const id of ids) this.attend(id); this.did('noise', ids.join(' ')); }
+
+  // Внимание к бусине: светится ярче (карта внимания). Считаются дни, а не нажатия: один день — одна ступень света.
+  attend(id) { const d = (this.s.attended[id] ??= []), t = today(); if (!d.includes(t)) d.push(t); }
+  attention(id) { return this.s.attended[id]?.length ?? 0; }
+  feel(bead, feel) { this.attend(bead); this.s.feelings.push({ date: today(), bead, feel }); this.did('feel', `${bead} ${feel}`); }
+  // ощущения прошлого дня с занятиями (для Юпика: «в прошлый раз…»)
+  lastFeelings() {
+    const t = today(), past = this.s.feelings.filter((f) => f.date < t);
+    const d = past.at(-1)?.date;
+    return d ? past.filter((f) => f.date === d) : [];
+  }
+  // было ли внимание к бусинам участка в эти даты
+  attendedOn(beads, from, to) {
+    return this.s.log.some((e) => ['noise', 'feel', 'tuning'].includes(e.kind) && e.date >= from && (!to || e.date < to) && String(e.detail ?? '').split(' ').some((x) => beads.includes(x)));
+  }
 
   // Своё время настройки: сравнение только с собой. Возвращает прошлое лучшее (или null).
   tuned(bead, seconds) {
@@ -84,7 +103,6 @@ export class Progress {
     this.did('tuning', `${bead} ${seconds}`);
     return prev;
   }
-  tunedOn(from, to) { return this.s.log.some((e) => e.kind === 'tuning' && e.date >= from && (!to || e.date < to)); }
 
   cardOf(date) { return this.s.cards.find((c) => c.date === date)?.code ?? null; }
   addCard(code) { const t = today(); if (!this.cardOf(t)) { this.s.cards.push({ date: t, code }); this.save(); } }

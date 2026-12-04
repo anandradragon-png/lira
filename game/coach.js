@@ -32,7 +32,7 @@ export function startCoach(app, content) {
     el.className = 'screen coach';
     el.innerHTML = `<button type="button" class="close">${esc(content.ui.buttons.close)}</button><h2>${esc(ui.title)}</h2>
       ${local ? `<p class="hint">${esc(ui.local_note)}</p>` : ''}
-      <div class="stats">${[[ui.days, days.length], [ui.last, days.at(-1) ?? ui.none], [ui.tunings, count('tuning')], [ui.songs, count('song')],
+      <div class="stats">${[[ui.days, days.length], [ui.last, days.at(-1) ?? ui.none], [ui.tunings, count('tuning')], [ui.feelings, count('feel')],
         [ui.looks, count('look')], [ui.drawings, count('drawing')], [ui.feathers, count('feather')]]
         .map(([k, v]) => `<div><small>${esc(k)}</small><b>${esc(v)}</b></div>`).join('')}</div>
       <h3>${esc(ui.log)}</h3><ul class="log">${log.length ? [...log].reverse().slice(0, 200).map((e) =>

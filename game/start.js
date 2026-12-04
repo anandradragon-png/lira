@@ -7,6 +7,8 @@ import { Album } from './album.js';
 import { Figures } from './figures.js';
 import { Rhythm } from './rhythm.js';
 import { openSync } from './sync.js';
+import { FEATURES } from './config.js';
+import { applyGlow } from './glow.js';
 
 // Ранг Лиры — цвет струн (ТЗ 4): белая с первого дня → фиолетовая (5 дней) → серебряная (15) → золотая (30).
 const RANK = { white: [1.5, 1.45, 1.35], violet: [1.25, 0.8, 2.0], silver: [1.35, 1.45, 1.7], gold: [1.5, 1.05, 0.35] };
@@ -22,10 +24,12 @@ export function startGame(app) {
   app.game = { progress, shell };
   app.game.day = new Day(app, shell);
   shell.section('lab', { open: (sh) => { sh.hide(); sh.hideScreen(); } });
-  app.game.song = new Rhythm(app, shell);
-  app.game.salon = new Salon(app, shell);
-  app.game.draw = new Figures(app, shell);
+  // разделы включаются в config.js: всё, что уводит внимание со спины на экран, сейчас выключено
+  if (FEATURES.song) app.game.song = new Rhythm(app, shell);
+  if (FEATURES.salon) app.game.salon = new Salon(app, shell);
+  if (FEATURES.draw) app.game.draw = new Figures(app, shell);
   app.game.album = new Album(app, shell);
+  applyGlow(app, progress);                                  // карта внимания: бусины светятся по прошлым дням
 
   // журнал для Светланы — в фоне; без базы игра просто работает на устройстве
   openSync().then((sync) => {

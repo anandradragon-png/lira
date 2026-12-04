@@ -32,12 +32,12 @@ function withObjectPos(sh) {
  */
 export function boneMaterial() {
   const m = new THREE.MeshPhysicalMaterial({ color: 0xe8dcc6, roughness: 0.55, clearcoat: 0.25, clearcoatRoughness: 0.5, sheen: 0.25, sheenColor: new THREE.Color(0xffe2c0) });
-  m.userData.u = { glow: { value: 0 }, focus: { value: 0 }, tension: { value: 0 }, time: { value: 0 } };
+  m.userData.u = { glow: { value: 0 }, focus: { value: 0 }, tension: { value: 0 }, time: { value: 0 }, lit: { value: 0 } };
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, m.userData.u);
     withObjectPos(sh);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vObj;\nuniform float glow,focus,tension,time;\n${WAVE_GLSL}\n${NOISE}`)
+      .replace('#include <common>', `#include <common>\nvarying vec3 vObj;\nuniform float glow,focus,tension,time,lit;\n${WAVE_GLSL}\n${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         float pores = smoothstep(0.18, 0.5, vnoise(vObj * 16.0));
         float mott = vnoise(vObj * 2.2) * 0.6 + vnoise(vObj * 7.0) * 0.4;
@@ -50,6 +50,7 @@ export function boneMaterial() {
         totalEmissiveRadiance += mix(vec3(1.0,0.2,0.25), vec3(1.0,0.42,0.06), soft) * tension * (0.1 + rim * 0.7);
         totalEmissiveRadiance += mix(vec3(0.25,1.0,0.4), vec3(1.0,0.82,0.4), soft) * min(glow, 2.4) * mix(0.08 + rim * 0.55, 0.16 + rim * 0.7, soft);
         totalEmissiveRadiance += vec3(1.0,0.75,0.3) * focus * rim * 0.22;
+        totalEmissiveRadiance += vec3(1.0,0.93,0.8) * lit * (0.05 + rim * 0.3) * (0.92 + 0.08 * sin(time * 0.9));   // карта внимания: тёплый свет, «сколько раз почувствовала»
         ${WAVE_LIGHT}`);
   };
   return m;

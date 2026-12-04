@@ -3,6 +3,7 @@
 import { renderAvatar } from './salon.js';
 import { esc } from './shell.js';
 import { load } from './vault.js';
+import { FEATURES, GLOW_FULL } from './config.js';
 
 // 1 звезда, 2 звезды, 5 звёзд
 const plural = (n, [one, few, many]) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -15,15 +16,16 @@ export class Album {
 
   open() {
     const ui = this.C.ui.album, s = this.P.s;
-    const stars = s.looks.length + s.drawings.length;
+    const stars = s.looks.length + s.drawings.length + s.feelings.length;   // звёзды — от рисунков и от её ощущений
     const el = document.createElement('div');
     el.className = 'album';
-    const empty = !s.looks.length && !s.drawings.length && !s.cards.length && !s.feathers.length;
+    const empty = !s.looks.length && !s.drawings.length && !s.feelings.length && !s.feathers.length;
     el.innerHTML = `<header class="sky">${this.sky(stars)}<h2>${esc(ui.title)}</h2><p>${stars} ${esc(plural(stars, ui.stars))}</p></header>
       ${empty ? `<p class="empty">${esc(ui.empty)}</p>` : ''}
+      ${this.attention()}
       ${this.block(ui.looks, s.looks.length, 'looks')}
       ${this.block(ui.drawings, s.drawings.length, 'drawings')}
-      ${this.block(ui.cards, s.cards.length, 'cards')}
+      ${FEATURES.cards ? this.block(ui.cards, s.cards.length, 'cards') : ''}
       ${this.block(ui.feathers, s.feathers.length, 'feathers')}`;
     this.fill(el);
     this.shell.hide();
@@ -55,6 +57,15 @@ export class Album {
       sync.send(rest); b.textContent = ui.sent;
     };
     fig.appendChild(b);
+  }
+
+  // Карта внимания: её 26 бусин — каждая светится по тому, сколько раз она её почувствовала; ниже — её слова
+  attention() {
+    const s = this.P.s, ui = this.C.ui, beads = [...this.app.spine.beads].reverse();
+    const chips = beads.map((b) => { const n = this.P.attention(b.id); return `<span class="att-b" style="--l:${Math.min(1, n / GLOW_FULL).toFixed(2)}" title="${esc(b.name)}">${esc(b.code)}${n ? `<i>${n}</i>` : ''}</span>`; }).join('');
+    const feel = [...s.feelings].reverse().slice(0, 30).map((f) => `<li><span>${esc(f.date)}</span> ${esc(this.app.spine.byId(f.bead)?.name ?? f.bead)} — ${esc(f.feel)}</li>`).join('');
+    return `<section class="album-attention"><h3>${esc(ui.album.attention)}</h3><p class="hint">${esc(ui.day.attention_hint)}</p><div class="att">${chips}</div>
+      ${feel ? `<h3>${esc(ui.album.feelings)}</h3><ul class="feel-list">${feel}</ul>` : ''}</section>`;
   }
 
   fill(el) {

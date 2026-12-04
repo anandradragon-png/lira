@@ -190,3 +190,16 @@ body.soft .tools [aria-label="Пол"]{display:none}
   .fig-tools{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}
   .fig-tools button{flex:0 0 auto}
 }
+
+/* карта внимания и память Юпика */
+.memory{color:var(--text)}
+.memory b{color:var(--gold-2)}
+.breath-ring.live{transition:none;animation:none}
+.breath-ring.live b{font-size:16px;font-weight:600}
+.album-attention .att{display:flex;flex-wrap:wrap;gap:6px}
+.att-b{position:relative;min-width:44px;padding:6px 8px;border-radius:8px;text-align:center;font-size:12px;color:var(--muted);border:1px solid var(--line);
+  background:color-mix(in srgb,#FFD45E calc(var(--l) * 55%),transparent);box-shadow:0 0 calc(var(--l) * 14px) rgba(255,212,94,calc(var(--l) * .7))}
+.att-b i{position:absolute;top:-6px;right:-6px;min-width:16px;height:16px;border-radius:8px;background:var(--gold);color:#080808;font-style:normal;font-size:10px;line-height:16px}
+.feel-list{list-style:none;padding:0;margin:0;font-size:14px;color:var(--muted)}
+.feel-list li{padding:4px 0;border-bottom:1px solid var(--line)}
+.feel-list span{color:var(--quiet);margin-right:8px;font-variant-numeric:tabular-nums}

@@ -1,29 +1,37 @@
-// Один день — 5–7 минут (ТЗ 2): привет → «Найди шум» → «Настройка» → карта дня → образ дня → пока.
-// Второй заход за день — только «Настройка» и «Лаборатория», без новых наград.
-// «Не сегодня» → «Хорошо. Лира подождёт». Пропуск дней ничего не отнимает: Юпик просто видел сон.
+// Один день — 5–7 минут, всё вокруг внимания к позвоночнику:
+// привет (Юпик помнит её ощущения) → «Прибыть» (три медленных вдоха) → «Найди шум» (глаза закрыты, отметить бусины) →
+// «Настройка» каждой отмеченной бусины и бусины недели: почувствовать → тянуть на выдохе → «что изменилось?» →
+// перо (за внимание к участку недели) → по желанию рисунок «как ощущается спина» → Юпик засыпает.
+// Без секундомера: скорость учит торопиться, а внимание — замедляться. Второй заход за день — без наград.
 import { line } from './content.js';
 import { today, daysBetween } from './progress.js';
 import { currentChapter, nextChapter, featherDue, cardOfDay, beadOfDay, humanDate } from './chapters.js';
 import { esc } from './shell.js';
 import { Tuning } from './tuning.js';
-
-const NOISE_SECONDS = 20;
+import { applyGlow } from './glow.js';
+import { breath, setRate } from '../js/breath.js';
+import { FEATURES, NOISE_SECONDS, ARRIVE_BREATHS, ARRIVE_RATE } from './config.js';
 
 export class Day {
   constructor(app, shell) {
     Object.assign(this, { app, shell, C: shell.content, P: shell.progress });
     this.tuning = new Tuning(app);
+    app.frameHooks.push(() => this.ring?.());
     shell.section('day', { open: () => this.hello(), close: () => this.cleanup() });
   }
 
   get ui() { return this.C.ui; }
   name(id) { return this.app.spine.byId(id).name; }
-  cleanup() { clearInterval(this.timer); this.app.pickHook = null; document.body.classList.remove('noise-pick'); this.tuning.cancel(); document.body.classList.remove('eyes-closed'); this.mark([]); }
+  cleanup() {
+    clearInterval(this.timer); this.ring = null; setRate(14, this.app.time);
+    this.app.pickHook = null; this.tuning.cancel(); this.mark([]);
+    document.body.classList.remove('noise-pick', 'eyes-closed');
+  }
 
-  // 1. Привет. После перерыва — сначала сон Юпика. Новая глава — её открытка.
-  // День всегда идёт на её позвоночнике: если в «Лаборатории» был стандартный, возвращаем её форму.
+  // 1. Привет. После перерыва — сон Юпика. Новая глава — её открытка. Юпик помнит, что она чувствовала в прошлый раз.
   hello() {
     const { C, P, ui, shell } = this;
+    this.cleanup();                                             // «День» нажали посреди дня — прежние шаги останавливаем
     if (this.app.shapeMine === false) this.app.setShape(true);
     if (P.dayDone()) {
       return shell.say({ text: line(C, 'hello'), body: `<p>${esc(ui.day.again_today)}</p>`, actions: [
@@ -42,12 +50,14 @@ export class Day {
       if (first) text = C.chapters[0].yupik;
       if (next) body = `<p class="soon">${esc(ui.day.chapter_soon)} ${esc(humanDate(next.opens))}</p>`;
     }
-    if (!first) body += `<p>${esc(line(C, 'string_loosened'))}</p>`;   // новый день — снова её форма: «за ночь струна чуть ослабла»
+    const last = P.lastFeelings();
+    if (last.length) body += `<p class="memory"><b>${esc(ui.day.yesterday)}:</b> ${last.map((f) => `${esc(this.name(f.bead))} — ${esc(f.feel)}`).join(', ')}</p>`;
+    if (!first) body += `<p>${esc(line(C, 'string_loosened'))}</p>`;
     shell.say({ text, body, actions: [
       { label: ui.buttons.not_today, onClick: () => this.notToday() },
       { label: ui.buttons.next, primary: true, onClick: () => {
-        if (this.newChapter) { P.s.seenChapter = this.newChapter; P.save(); this.newChapter = null; }   // открытка «просмотрена», только когда она пошла дальше
-        P.s.words.length || P.s.wordsAsked ? this.noise() : this.words();
+        if (this.newChapter) { P.s.seenChapter = this.newChapter; P.save(); this.newChapter = null; }
+        P.s.words.length || P.s.wordsAsked ? this.arrive() : this.words();
       } }] });
   }
 
@@ -62,27 +72,49 @@ export class Day {
     form.className = 'words';
     form.innerHTML = `<h3>${esc(ui.day.words_title)}</h3><p>${esc(ui.day.words_hint)}</p>` +
       [0, 1, 2].map((i) => `<input id="word-${i}" maxlength="24" autocomplete="off" placeholder="${esc(ui.day.words_placeholder)}">`).join('');
-    const go = () => { P.s.wordsAsked = true; P.setWords([...form.querySelectorAll('input')].map((i) => i.value.trim()).filter(Boolean)); this.noise(); };
+    const go = () => { P.s.wordsAsked = true; P.setWords([...form.querySelectorAll('input')].map((i) => i.value.trim()).filter(Boolean)); this.arrive(); };
     this.shell.say({ text: '', body: form, actions: [{ label: ui.buttons.skip, onClick: go }, { label: ui.buttons.next, primary: true, onClick: go }] });
   }
 
-  // 2. «Найди шум»: 20 секунд с закрытыми глазами, потом коснуться 2–3 бусин. Правильных ответов нет.
+  // 2. «Прибыть»: три медленных вдоха в ритме рёбер на экране (6 в минуту, без задержек дыхания).
+  arrive() {
+    const { ui, shell, app } = this;
+    app.setDepth(1);                                            // в практике позвонки всегда видны: кожа прозрачная
+    app.fly(app.profile ? 'xray' : 'whole', 2.4);
+    setRate(ARRIVE_RATE, app.time);
+    const box = document.createElement('div');
+    box.innerHTML = `<p>${esc(ui.day.arrive_text)}</p><div class="breath-ring live"><b></b></div>`;
+    const ring = box.querySelector('.breath-ring'), word = ring.querySelector('b');
+    let prev = breath(app.time), rising = breath(app.time + 0.05) > prev, count = 0;   // начинаем в той фазе, где сейчас рёбра
+    const go = () => { this.ring = null; setRate(14, app.time); this.noise(); };
+    this.ring = () => {
+      const s = breath(app.time);
+      ring.style.transform = `scale(${(1 + 0.22 * (s + 1) / 2).toFixed(3)})`;
+      if (s > prev + 1e-4 && !rising) rising = true;               // начался вдох
+      else if (s < prev - 1e-4 && rising) { rising = false; count++; }   // вдох закончился — один раз на вдох
+      word.textContent = rising ? ui.day.inhale : ui.day.exhale;
+      prev = s;
+      if (count >= ARRIVE_BREATHS && s < -0.95) go();             // после третьего выдоха
+    };
+    shell.say({ text: '', state: 'sleep', body: box, actions: [{ label: ui.buttons.skip, onClick: go }] });
+  }
+
+  // 3. «Найди шум»: глаза закрыты, слушать спину; потом коснуться 1–3 бусин. Правильных ответов нет.
   noise() {
     const { C, ui, shell } = this;
-    this.app.fly(this.app.profile ? 'xray' : 'whole', 2.4);
     shell.say({ text: C.lines.find_noise[0], body: `<p class="listen">${esc(ui.day.noise_listen)}</p>`, actions: [
-      { label: ui.buttons.skip, onClick: () => this.tuneStep(true) },
+      { label: ui.buttons.skip, onClick: () => this.pick() },
       { label: ui.buttons.eyes_closed, primary: true, onClick: () => this.listen() }] });
   }
 
   listen() {
     let left = NOISE_SECONDS;
     document.body.classList.add('eyes-closed');
-    const tick = () => this.shell.say({ text: '', state: 'sleep', body: `<div class="breath-ring"><b>${left}</b><small>${esc(this.ui.day.noise_count)}</small></div>`,
+    const { body } = this.shell.say({ text: '', state: 'sleep', body: `<div class="breath-ring"><b>${left}</b><small>${esc(this.ui.day.noise_count)}</small></div>`,
       actions: [{ label: this.ui.buttons.skip, onClick: () => this.pick() }] });
-    tick();
+    const num = body.querySelector('b');                       // меняем только число — кнопка «Пропустить» не пересоздаётся
     this.app.lyre.hum?.();
-    this.timer = setInterval(() => { left--; if (left <= 0) this.pick(); else tick(); }, 1000);
+    this.timer = setInterval(() => { left--; if (left <= 0) this.pick(); else num.textContent = left; }, 1000);
   }
 
   pick() {
@@ -91,8 +123,10 @@ export class Day {
     const { C, ui, shell } = this, chosen = [];
     const render = () => shell.say({ text: C.lines.find_noise.at(-1),
       body: `<p>${esc(ui.day.noise_pick)}</p><p class="picked">${chosen.length ? esc(ui.day.noise_picked) + ': ' + chosen.map((id) => esc(this.name(id))).join(', ') : ''}</p>`,
-      actions: [{ label: ui.buttons.done, primary: true, disabled: !chosen.length, onClick: () => { this.shell.progress.setNoise(chosen); this.app.pickHook = null; document.body.classList.remove('noise-pick'); this.tuneStep(true, chosen); } }] });
-    document.body.classList.add('noise-pick');                // на телефоне список бусин снова виден для выбора
+      actions: [
+        { label: ui.buttons.skip, onClick: () => this.done(chosen) },
+        { label: ui.buttons.done, primary: true, disabled: !chosen.length, onClick: () => this.done(chosen) }] });
+    document.body.classList.add('noise-pick');
     this.app.pickHook = (b) => {
       const i = chosen.indexOf(b.id);
       if (i >= 0) chosen.splice(i, 1); else if (chosen.length < 3) chosen.push(b.id);
@@ -101,40 +135,70 @@ export class Day {
     render();
   }
 
+  done(chosen) {
+    if (chosen.length) this.P.setNoise(chosen);
+    applyGlow(this.app, this.P);
+    this.app.pickHook = null; document.body.classList.remove('noise-pick');
+    this.tuneStep(true, chosen);
+  }
+
   mark(ids) { for (const b of this.app.spine.beads) this.app.panel.beadEls.get(b.id)?.classList.toggle('noise', ids.includes(b.id)); }
 
-  // 3. «Настройка» — по очереди по тем бусинам, что она отметила в «Найди шум». Не отметила — бусина дня.
+  // 4. «Настройка»: отмеченные бусины по очереди, затем бусина недели (участок главы), если её не отметили.
   tuneStep(reward, chosen = this.P.s.noise[today()] ?? []) {
     this.mark([]);
-    this.queue = chosen.length ? [...chosen] : [beadOfDay(this.C.chapters)];
-    this.tunedAny = false;
+    const week = beadOfDay(this.C.chapters);
+    this.queue = [...chosen.map((id) => ({ id })), ...(chosen.includes(week) ? [] : [{ id: week, week: true }])];
+    this.tunedToday = [];
     this.tuneNext(reward);
   }
 
   tuneNext(reward) {
-    const id = this.queue.shift();
-    if (!id) return this.after(reward, this.tunedAny);
-    const { C, ui, shell, P } = this, left = this.queue.length;
-    const next = () => this.tuneNext(reward);
-    shell.say({ text: ui.day.tuning_go, body: `<p class="fact"><b>${esc(this.name(id))}</b><br>${esc(C.facts[id])}</p>`,
-      actions: [{ label: ui.buttons.skip, onClick: () => { this.tuning.cancel(); next(); } }] });
+    const item = this.queue.shift();
+    if (!item) return this.after(reward);
+    const { C, ui, shell } = this, id = item.id;
+    const head = `<p class="fact"><b>${item.week ? esc(ui.day.week_bead) + ' · ' : ''}${esc(this.name(id))}</b><br>${esc(C.facts[id])}</p>`;
+    this.app.setDepth(1);                                       // если в «Лаборатории» оставили кожу — снова видим кость
+    this.app.select(this.app.spine.byId(id), true);
+    // сначала — почувствовать её в теле, потом тянуть струны
+    shell.say({ text: ui.day.feel_first, body: head, actions: [
+      { label: ui.buttons.skip, onClick: () => this.tuneNext(reward) },
+      { label: ui.day.feel_ready, primary: true, onClick: () => this.pull(item, reward, head) }] });
+  }
+
+  pull(item, reward, head) {
+    const { ui, shell } = this, id = item.id;
+    shell.say({ text: ui.day.tune_hint, body: head, actions: [{ label: ui.buttons.skip, onClick: () => { this.tuning.cancel(); this.tuneNext(reward); } }] });
     this.tuning.start(id, (raw) => {
-      const sec = +raw.toFixed(1), prev = P.tuned(id, sec), faster = prev != null && sec < prev;
-      this.tunedAny = true;
-      const praise = faster ? C.lines.tuning_praise[2] : line(C, 'tuning_praise');
-      const s = ui.day.tuning_seconds;
-      const body = `<p class="time"><b>${esc(this.name(id))} · ${esc(ui.day.tuning_time)}: ${sec.toFixed(1)} ${esc(s)}</b>${prev != null ? `<br><small>${esc(ui.day.tuning_prev)}: ${prev} ${esc(s)}</small>` : ''}</p>`;
+      this.P.tuned(id, raw);                                     // время — только в журнал для Светланы, ей не показываем
+      this.tunedToday.push(id);
       shell.yupik.hop();
-      shell.say({ text: praise, body, actions: [{ label: left ? this.name(this.queue[0]) : ui.buttons.next, primary: true, onClick: next }] });
+      this.feel(id, () => this.tuneNext(reward));
     });
   }
 
-  // После настройки: перо (если пора), карта дня. Во второй заход за день — без наград.
-  after(reward, tuned) {
+  // «Что изменилось в ощущении?» — её слово становится светом бусины и памятью Юпика на завтра
+  feel(id, next) {
+    const { C, ui, shell, P } = this;
+    const praise = C.lines.tuning_praise.filter((_, i) => i !== 2);   // без «быстрее, чем в прошлый раз»
+    const box = document.createElement('div');
+    box.innerHTML = `<p>${esc(ui.day.feel_after)}</p><div class="choices"></div>`;
+    for (const f of ui.day.feelings) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = f;
+      b.onclick = () => { P.feel(id, f); applyGlow(this.app, P); next(); };
+      box.querySelector('.choices').appendChild(b);
+    }
+    shell.say({ text: praise[Math.floor(Math.random() * praise.length)], body: box, actions: [{ label: ui.buttons.skip, onClick: next }] });
+  }
+
+  // После настройки: перо (за внимание к участку недели), карта дня — если включена, рисунок — по желанию.
+  after(reward) {
     if (!reward) return this.shell.stop();
-    const due = featherDue(this.C.chapters, this.P, tuned);
-    if (due.length) return this.feather(due[0], () => this.after(reward, tuned));
-    this.card();
+    const due = featherDue(this.C.chapters, this.P, this.tunedToday);
+    if (due.length) return this.feather(due[0], () => this.after(reward));
+    if (FEATURES.cards && !this.cardShown) { this.cardShown = true; return this.card(); }
+    this.offerDraw();
   }
 
   feather(n, next) {
@@ -146,27 +210,30 @@ export class Day {
       actions: [{ label: ui.buttons.next, primary: true, onClick: next }] });
   }
 
-  // 4. Карта дня: одна из 64, редкие реже. ЛИ-РА — Дар позвоночника.
-  card() {
-    const { C, ui, shell, P } = this, card = cardOfDay(C.cards, P);
-    P.addCard(card.code);
-    const text = card.name === 'ЛИ-РА' ? C.lines.card[2] : card.rare ? C.lines.card[1] : C.lines.card[0];
-    const d = ui.day;
-    shell.say({ text, state: 'level', body: `<div class="dar-card${card.rare ? ' rare' : ''}">
-        <img src="art/dar/${encodeURIComponent(card.sigil)}" alt="" onerror="this.remove()">
-        <div><small>${esc(d.card_title)}${card.rare ? ' · ' + esc(d.card_rare) : ''}</small><h3>${esc(card.name)}</h3>
-        <p><b>${esc(d.card_field)}:</b> ${esc(card.field)}${card.color ? `<br><b>${esc(d.card_color)}:</b> ${esc(card.color)}` : ''}${card.symbol ? `<br><b>${esc(d.card_symbol)}:</b> ${esc(card.symbol)}` : ''}</p></div></div>`,
-      actions: [
-        ...(shell.sections.draw ? [{ label: ui.nav.draw, onClick: () => { this.bye(true); shell.open('draw'); } }] : []),
-        ...(shell.sections.salon ? [{ label: ui.nav.salon, onClick: () => { this.bye(true); shell.open('salon'); } }] : []),
-        { label: ui.buttons.next, primary: true, onClick: () => this.bye() }] });
+  offerDraw() {
+    const { ui, shell } = this;
+    if (!shell.sections.draw) return this.bye();
+    shell.say({ text: ui.day.draw_offer, actions: [
+      { label: ui.buttons.skip, onClick: () => this.bye() },
+      { label: ui.nav.draw, primary: true, onClick: () => { this.bye(true); shell.open('draw'); } }] });
   }
 
-  // 6. Пока: Юпик засыпает. Больше заданий на сегодня нет.
+  card() {
+    const { C, ui, shell, P } = this, card = cardOfDay(C.cards, P), d = ui.day;
+    P.addCard(card.code);
+    shell.say({ text: card.rare ? C.lines.card[1] : C.lines.card[0], state: 'level', body: `<div class="dar-card${card.rare ? ' rare' : ''}">
+        <img src="art/dar/${encodeURIComponent(card.sigil)}" alt="" onerror="this.remove()"><div><small>${esc(d.card_title)}</small><h3>${esc(card.name)}</h3></div></div>`,
+      actions: [{ label: ui.buttons.next, primary: true, onClick: () => this.after(true) }] });
+  }
+
+  // 6. Пока: Юпик засыпает и повторяет, что она сегодня почувствовала. Больше заданий на сегодня нет.
   bye(silent = false) {
-    this.P.finishDay();
+    const { P, ui, C, shell } = this;
+    P.finishDay();
     this.mark([]);
     if (silent) return;
-    this.shell.say({ text: line(this.C, 'goodbye'), state: 'sleep', actions: [{ label: this.ui.buttons.close, primary: true, onClick: () => this.shell.stop() }] });
+    const todays = P.s.feelings.filter((f) => f.date === today());
+    const body = todays.length ? `<p class="memory"><b>${esc(ui.day.today_summary)}:</b> ${todays.map((f) => `${esc(this.name(f.bead))} — ${esc(f.feel)}`).join(', ')}</p>` : '';
+    shell.say({ text: line(C, 'goodbye'), state: 'sleep', body, actions: [{ label: ui.buttons.close, primary: true, onClick: () => shell.stop() }] });
   }
 }
