@@ -52,7 +52,8 @@ export async function showWeekFromLink(app, content) {
       ${feel.length ? `<p><small>${esc(ui.week_feel)}:</small> ${feel.map(esc).join(', ')}</p>` : ''}
       ${p.theme ? `<p><small>${esc(ui.week_theme)}:</small> <b>${esc(p.theme)}</b></p>` : ''}
       ${p.program ? `<p><small>${esc(ui.week_program)}:</small> ${esc(p.program)}</p>` : ''}
-      ${p.resource ? `<p><small>${esc(ui.week_resource)}:</small> ${esc(p.resource)}</p>` : ''}</section>`;
+      ${p.resource ? `<p><small>${esc(ui.week_resource)}:</small> ${esc(p.resource)}</p>` : ''}
+      ${(p.more ?? []).map((m) => `<p><small>${esc(m.author)}${m.level ? ` (${esc(m.level)})` : ''}:</small> ${esc(m.text)}</p>`).join('')}</section>`;
   };
   const el = document.createElement('div');
   el.className = 'screen coach week';
