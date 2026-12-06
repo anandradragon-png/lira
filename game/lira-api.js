@@ -1,16 +1,19 @@
 // Связь игры с сервером Лиры (HOSTKEY, Париж): игра отправляет срез недели, экран Светланы читает
 // отчёты и просит разбор ИИ. Без имени: устройство помечено случайным номером (lira.player).
 const API = 'https://claude.yupland.io/lira';        // общий Caddy сервера → служба lira-api
+import { isPreview } from './preview.js';
 const KEY = 'lira.coach.key';
 
 export function playerId() {
   try {
-    let id = localStorage.getItem('lira.player');
-    if (!id) { id = [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem('lira.player', id); }
+    const key = isPreview() ? 'lira.player.preview' : 'lira.player';   // просмотр Светланы: номер с «svet» — отчёт пробный
+    let id = localStorage.getItem(key);
+    if (!id) { id = (isPreview() ? 'svet' : '') + [...crypto.getRandomValues(new Uint8Array(8))].map((b) => b.toString(16).padStart(2, '0')).join(''); localStorage.setItem(key, id); }
     return id;
   } catch { return null; }
 }
 
+export const isTrial = (r) => r.player.startsWith('svet');
 export const coachCode = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
 
 async function call(path, { method = 'GET', body, auth = false, timeout = 15000 } = {}) {

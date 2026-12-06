@@ -1,5 +1,6 @@
 // Альбом (ТЗ 3.5): образы, рисунки и схемы макияжа, карты Даров, перья. Растёт без потолка.
 // Звёзды в небе над Юпиком зажигаются от её образов и рисунков.
+import { minePhrases } from './phrase.js';
 import { renderAvatar } from './salon.js';
 import { esc } from './shell.js';
 import { load } from './vault.js';
@@ -65,9 +66,11 @@ export class Album {
   attention() {
     const s = this.P.s, ui = this.C.ui, beads = [...this.app.spine.beads].reverse();
     const chips = beads.map((b) => { const n = this.P.attention(b.id); return `<span class="att-b" style="--l:${Math.min(1, n / GLOW_FULL).toFixed(2)}" title="${esc(b.name)}">${esc(b.code)}${n ? `<i>${n}</i>` : ''}</span>`; }).join('');
+    const mine = minePhrases(this.P);
     const feel = [...s.feelings].reverse().slice(0, 30).map((f) => `<li><span>${esc(f.date)}</span> ${esc(this.app.spine.byId(f.bead)?.name ?? f.bead)} — ${esc(f.feel)}</li>`).join('');
     return `<section class="album-attention"><h3>${esc(ui.album.attention)}</h3><p class="hint">${esc(ui.day.attention_hint)}</p><div class="att">${chips}</div>
-      ${feel ? `<h3>${esc(ui.album.feelings)}</h3><ul class="feel-list">${feel}</ul>` : ''}</section>`;
+      ${feel ? `<h3>${esc(ui.album.feelings)}</h3><ul class="feel-list">${feel}</ul>` : ''}
+      ${mine.length ? `<h3>${esc(ui.album.phrases)}</h3><ul class="phrase-list">${mine.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}</section>`;
   }
 
   fill(el) {

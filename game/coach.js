@@ -6,14 +6,22 @@ import { renderAvatar } from './salon.js';
 import { esc } from './shell.js';
 import { showWeekFromLink } from './coach-week.js';
 import { startInbox } from './coach-inbox.js';
+import { openPreview } from './preview.js';
 
 export function startCoach(app, content) {
   const ui = content.ui.coach;
+  const bar = document.createElement('div');
+  bar.className = 'coach-bar';
+  document.body.appendChild(bar);
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'coach-open'; b.textContent = ui.title;
   b.onclick = () => open();
-  document.body.appendChild(b);
+  const view = document.createElement('button');
+  view.type = 'button'; view.textContent = ui.view;
+  view.onclick = openPreview;                                // «Как видит Ульяна»: та же игра, пробный прогресс
+  bar.append(b);
   startInbox(app, content);                                  // «Отчёты»: недели с сервера и разбор ИИ
+  bar.append(view);
   showWeekFromLink(app, content);                            // пришла ссылка «Моя неделя» — сразу показываем срез
 
   async function open() {

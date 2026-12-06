@@ -1,7 +1,8 @@
 // Прогресс игрока на её устройстве (localStorage). Правило ТЗ: ничего не отнимается.
 // Всё только добавляется: дни, настройки, карты, перья, образы, рисунки. Нет серий, нет «сгорания».
 // Если хранилище недоступно (приватное окно), игра работает с памятью вкладки — просто не запомнит.
-const KEY = 'lira.progress.v1';
+import { isPreview } from './preview.js';
+const KEY = isPreview() ? 'lira.progress.v1.preview' : 'lira.progress.v1';   // просмотр Светланы — отдельно
 
 const blank = () => ({
   v: 1, first: null, last: null,
@@ -15,6 +16,7 @@ const blank = () => ({
   words: [],         // три слова про «новую себя»
   attended: {},      // бусина → даты, когда она её чувствовала (отмечала в «шуме» или настраивала с ощущением)
   feelings: [],      // { date, bead, feel } — её слова-ощущения после настройки
+  phrases: [],       // { date, text, pick: shown | mine | not } — фраза дня и её выбор (phrase.js)
   log: []            // { date, kind, detail } — для экрана Светланы
 });
 
@@ -22,7 +24,7 @@ const blank = () => ({
 function merge(a, b) {
   const out = { ...a, ...b };
   for (const k of ['days', 'feathers']) out[k] = [...new Set([...(a[k] ?? []), ...(b[k] ?? [])])].sort((x, y) => (x > y) - (x < y));
-  for (const k of ['cards', 'looks', 'drawings', 'songs', 'log', 'feelings']) {
+  for (const k of ['cards', 'looks', 'drawings', 'songs', 'log', 'feelings', 'phrases']) {
     const seen = new Set(), list = [];
     for (const x of [...(a[k] ?? []), ...(b[k] ?? [])]) { const key = JSON.stringify(x); if (!seen.has(key)) { seen.add(key); list.push(x); } }
     out[k] = list;
@@ -112,6 +114,9 @@ export class Progress {
   add(list, item) { this.s[list].push({ date: today(), ...item }); this.did(list.replace(/s$/, ''), item.title ?? null); }
 
   setWords(words) { this.s.words = words; this.save(); }
+
+  // Фраза дня: «показана» — только для себя; «моя» / «не моя» — в журнал (Светлана видит в отчёте недели)
+  phrase(text, pick) { this.s.phrases.push({ date: today(), text, pick }); if (pick === 'shown') this.save(); else this.did('phrase', `${pick} ${text}`); }
 
   // Ранг Лиры по дням с занятиями: белая с первого дня → фиолетовая (5) → серебряная (15) → золотая (30).
   rank() { const n = this.s.days.length; return n >= 30 ? 'gold' : n >= 15 ? 'silver' : n >= 5 ? 'violet' : 'white'; }

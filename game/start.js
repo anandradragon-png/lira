@@ -9,6 +9,7 @@ import { Rhythm } from './rhythm.js';
 import { openSync } from './sync.js';
 import { FEATURES } from './config.js';
 import { applyGlow } from './glow.js';
+import { isPreview, previewBar } from './preview.js';
 
 // Ранг Лиры — цвет струн (ТЗ 4): белая с первого дня → фиолетовая (5 дней) → серебряная (15) → золотая (30).
 const RANK = { white: [1.5, 1.45, 1.35], violet: [1.25, 0.8, 2.0], silver: [1.35, 1.45, 1.7], gold: [1.5, 1.05, 0.35] };
@@ -31,8 +32,9 @@ export function startGame(app) {
   app.game.album = new Album(app, shell);
   applyGlow(app, progress);                                  // карта внимания: бусины светятся по прошлым дням
 
+  if (isPreview()) previewBar(app.content.ui.preview);         // Светлана смотрит как Ульяна: её журнал в общую базу не пишем
   // журнал для Светланы — в фоне; без базы игра просто работает на устройстве
-  openSync().then((sync) => {
+  (isPreview() ? Promise.resolve(null) : openSync()).then((sync) => {
     app.game.sync = sync;
     if (!sync) return;
     progress.onLog = sync.log;

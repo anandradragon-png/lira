@@ -11,7 +11,7 @@ const plural = (n, [one, few, many]) => (n % 10 === 1 && n % 100 !== 11 ? one : 
 
 // picks: позвонок → в сколько дней она его отмечала; feel: позвонок → её слова после настройки
 export function weekSlice(progress, to = today()) {
-  const from = back(to, 6), picks = {}, feel = {}, seen = new Set();
+  const from = back(to, 6), picks = {}, feel = {}, seen = new Set(), phrases = { mine: [], not: [] };
   for (const e of progress.s.log) {
     if (e.date < from || e.date > to) continue;
     const parts = String(e.detail ?? '').split(' ');
@@ -19,8 +19,9 @@ export function weekSlice(progress, to = today()) {
       if (!seen.has(e.date + id)) { seen.add(e.date + id); picks[id] = (picks[id] ?? 0) + 1; }
     }
     if (e.kind === 'feel' && parts[0]) (feel[parts[0]] ??= []).push(parts.slice(1).join(' '));
+    if (e.kind === 'phrase' && phrases[parts[0]]) phrases[parts[0]].push(parts.slice(1).join(' '));
   }
-  return { from, to, picks, feel };
+  return { from, to, picks, feel, phrases };
 }
 
 export const ranked = (slice) => Object.entries(slice.picks).sort((a, b) => b[1] - a[1]);
@@ -34,7 +35,7 @@ export function weekBlock(app, slice, ui) {
   el.innerHTML = `<h3>${esc(ui.title)}</h3><p class="hint">${esc(ui.hint)}</p>` + (top.length
     ? `<ul class="feel-list">${top.map(([id, n]) => `<li>${esc(app.spine.byId(id)?.name ?? id)} — ${n} ${esc(plural(n, ui.days))}</li>`).join('')}</ul>`
     : `<p class="empty">${esc(ui.empty)}</p>`);
-  if (!top.length && !Object.keys(slice.feel).length) return el;
+  if (!top.length && !Object.keys(slice.feel).length && !slice.phrases.mine.length && !slice.phrases.not.length) return el;
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'send'; b.textContent = ui.send;
   b.onclick = () => sendWeek(slice, ui, b);

@@ -4,7 +4,7 @@
 import { esc } from './shell.js';
 import { ranked } from './week.js';
 import { showWeek } from './coach-week.js';
-import { coachCode, listReports, interpret } from './lira-api.js';
+import { coachCode, listReports, interpret, isTrial } from './lira-api.js';
 
 const date = (iso) => iso.split('-').reverse().slice(0, 2).join('.');
 
@@ -22,7 +22,7 @@ export function startInbox(app, content) {
   const b = document.createElement('button');
   b.type = 'button'; b.className = 'coach-inbox'; b.textContent = ui.inbox;
   b.onclick = () => open();
-  document.body.appendChild(b);
+  document.querySelector('.coach-bar').appendChild(b);
 
   async function open() {
     document.querySelector('.screen.coach')?.remove();
@@ -41,7 +41,7 @@ export function startInbox(app, content) {
       const row = document.createElement('button');
       row.type = 'button'; row.className = 'report';
       const top = ranked(r).slice(0, 3).map(([id, n]) => `${app.spine.byId(id)?.name ?? id} — ${n}`).join(', ');
-      row.innerHTML = `<b>${esc(date(r.from))} – ${esc(date(r.to))}</b>${r.hasAi ? ` <span class="week">${esc(ui.ai_ready)}</span>` : ''}<small>${esc(top || ui.week_none)}</small>`;
+      row.innerHTML = `<b>${esc(date(r.from))} – ${esc(date(r.to))}</b>${isTrial(r) ? ` <span class="trial">${esc(ui.trial)}</span>` : ''}${r.hasAi ? ` <span class="week">${esc(ui.ai_ready)}</span>` : ''}<small>${esc(top || ui.week_none)}</small>`;
       row.onclick = () => openReport(r);
       list.appendChild(row);
     } catch { /* пропускаем битую запись */ }

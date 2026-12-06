@@ -59,11 +59,13 @@ export async function showWeek(app, content, slice) {
       ${p.resource ? `<p><small>${esc(ui.week_resource)}:</small> ${esc(p.resource)}</p>` : ''}
       ${(p.more ?? []).map((m) => `<p><small>${esc(m.author)}${m.level ? ` (${esc(m.level)})` : ''}:</small> ${esc(m.text)}</p>`).join('')}</section>`;
   };
+  const phr = (k, title) => (slice.phrases?.[k]?.length ? `<p><small>${esc(title)}:</small> ${slice.phrases[k].map((t) => `«${esc(t)}»`).join(', ')}</p>` : '');
   const el = document.createElement('div');
   el.className = 'screen coach week';
   el.innerHTML = `<button type="button" class="close">${esc(content.ui.buttons.close)}</button>
     <h2>${esc(ui.week_title)}</h2><p class="hint">${esc(ui.week_from)} ${esc(date(slice.from))} ${esc(ui.week_to)} ${esc(date(slice.to))}</p>
     ${ids.length ? `<h3>${esc(ui.week_attention)}</h3>${ids.map(card).join('')}` : `<p>${esc(ui.week_none)}</p>`}
+    ${phr('mine', ui.week_phrases_mine)}${phr('not', ui.week_phrases_not)}
     <p class="hint">${esc(psy ? ui.week_note : ui.week_locked)}</p>`;
   el.querySelector('.close').onclick = () => el.remove();
   document.body.appendChild(el);

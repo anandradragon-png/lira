@@ -10,6 +10,7 @@ import { esc } from './shell.js';
 import { Tuning } from './tuning.js';
 import { applyGlow } from './glow.js';
 import { weekSlice } from './week.js';
+import { phraseOn, phraseToday, pickPhrase, showPhrase } from './phrase.js';
 import { breath, setRate } from '../js/breath.js';
 import { FEATURES, NOISE_SECONDS, ARRIVE_BREATHS, ARRIVE_RATE } from './config.js';
 
@@ -175,7 +176,7 @@ export class Day {
       this.P.tuned(id, raw);                                     // время — только в журнал для Светланы, ей не показываем
       this.tunedToday.push(id);
       shell.yupik.hop();
-      this.feel(id, () => this.tuneNext(reward));
+      this.feel(id, (f) => this.phrase(reward, f, () => this.tuneNext(reward)));
     });
   }
 
@@ -188,10 +189,16 @@ export class Day {
     for (const f of ui.day.feelings) {
       const b = document.createElement('button');
       b.type = 'button'; b.textContent = f;
-      b.onclick = () => { P.feel(id, f); applyGlow(this.app, P); next(); };
+      b.onclick = () => { P.feel(id, f); applyGlow(this.app, P); next(f); };
       box.querySelector('.choices').appendChild(b);
     }
-    shell.say({ text: praise[Math.floor(Math.random() * praise.length)], body: box, actions: [{ label: ui.buttons.skip, onClick: next }] });
+    shell.say({ text: praise[Math.floor(Math.random() * praise.length)], body: box, actions: [{ label: ui.buttons.skip, onClick: () => next() }] });
+  }
+
+  // Фраза дня — раз в день, после первой настройки с наградой, под её слово (phrase.js)
+  phrase(reward, feel, next) {
+    const text = phraseOn() && reward && !phraseToday(this.P) ? pickPhrase(this.C.phrases, this.P, feel) : null;
+    if (text) showPhrase(this.shell, this.ui, this.P, text, next); else next();
   }
 
   // После настройки: перо (за внимание к участку недели), карта дня — если включена, рисунок — по желанию.
