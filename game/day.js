@@ -1,5 +1,5 @@
 // Один день — 5–7 минут, всё вокруг внимания к позвоночнику:
-// привет (Юпик помнит её ощущения) → «Прибыть» (три медленных вдоха) → «Найди шум» (глаза закрыты, отметить бусины) →
+// привет (Юпик помнит её ощущения) → «Три вдоха» → «Послушай спину» (глаза закрыты, отметить позвонки) →
 // «Настройка» каждой отмеченной бусины и бусины недели: почувствовать → тянуть на выдохе → «что изменилось?» →
 // перо (за внимание к участку недели) → по желанию рисунок «как ощущается спина» → Юпик засыпает.
 // Без секундомера: скорость учит торопиться, а внимание — замедляться. Второй заход за день — без наград.
@@ -43,8 +43,8 @@ export class Day {
     let text = gap >= 2 ? line(C, 'after_break_dreams') : line(C, 'hello'), body = '';
     if (ch) {
       if (P.s.seenChapter !== ch.n) { text = ch.yupik; this.newChapter = ch.n; }
-      body = `<div class="chapter"><small>${esc(ui.day.chapter_label)} ${ch.n} · ${esc(ch.field)}</small><h3>${esc(ch.title)}</h3>
-        <p>${esc(ch.sensation)}</p><p class="mystery">${esc(ch.mystery)}</p></div>`;
+      body = `<div class="chapter"><small>${esc(ui.day.chapter_label)} ${ch.n}</small><h3>${esc(ch.title)}</h3>
+        <p class="mystery">${esc(ch.mystery)}</p><p><b>${esc(ui.day.week_place)}:</b> ${esc(ch.place)}. ${esc(ui.day.week_place_hint)}</p></div>`;
     } else {
       const next = nextChapter(C.chapters);
       if (first) text = C.chapters[0].yupik;
@@ -76,7 +76,7 @@ export class Day {
     this.shell.say({ text: '', body: form, actions: [{ label: ui.buttons.skip, onClick: go }, { label: ui.buttons.next, primary: true, onClick: go }] });
   }
 
-  // 2. «Прибыть»: три медленных вдоха в ритме рёбер на экране (6 в минуту, без задержек дыхания).
+  // 2. «Три вдоха»: три медленных вдоха в ритме рёбер на экране (6 в минуту, без задержек дыхания).
   arrive() {
     const { ui, shell, app } = this;
     app.setDepth(1);                                            // в практике позвонки всегда видны: кожа прозрачная
@@ -99,7 +99,7 @@ export class Day {
     shell.say({ text: '', state: 'sleep', body: box, actions: [{ label: ui.buttons.skip, onClick: go }] });
   }
 
-  // 3. «Найди шум»: глаза закрыты, слушать спину; потом коснуться 1–3 бусин. Правильных ответов нет.
+  // 3. «Послушай спину»: глаза закрыты, слушать спину; потом коснуться 1–3 бусин. Правильных ответов нет.
   noise() {
     const { C, ui, shell } = this;
     shell.say({ text: C.lines.find_noise[0], body: `<p class="listen">${esc(ui.day.noise_listen)}</p>`, actions: [
@@ -157,7 +157,7 @@ export class Day {
     const item = this.queue.shift();
     if (!item) return this.after(reward);
     const { C, ui, shell } = this, id = item.id;
-    const head = `<p class="fact"><b>${item.week ? esc(ui.day.week_bead) + ' · ' : ''}${esc(this.name(id))}</b><br>${esc(C.facts[id])}</p>`;
+    const head = `${item.week ? `<p class="week">${esc(ui.day.week_bead)}</p>` : ''}<p class="fact"><b>${esc(this.name(id))}</b><br>${esc(C.facts[id])}</p>`;
     this.app.setDepth(1);                                       // если в «Лаборатории» оставили кожу — снова видим кость
     this.app.select(this.app.spine.byId(id), true);
     // сначала — почувствовать её в теле, потом тянуть струны
@@ -206,7 +206,7 @@ export class Day {
     P.addFeather(n);
     shell.yupik.feathers(P.s.feathers.length);
     shell.yupik.hop();
-    shell.say({ text: line(C, 'feather'), state: 'level', body: `<div class="feather-big" aria-hidden="true"></div><p><b>${esc(ui.day.feather_title)}</b> · ${esc(ch.title)}</p>`,
+    shell.say({ text: P.s.feathers.length === 1 ? C.lines.feather[0] : line(C, 'feather'), state: 'level', body: `<div class="feather-big" aria-hidden="true"></div><p><b>${esc(ui.day.feather_title)}</b> · ${P.s.feathers.length} ${esc(ui.day.feather_count)}</p><p>${esc(ch.title)}</p>`,
       actions: [{ label: ui.buttons.next, primary: true, onClick: next }] });
   }
 

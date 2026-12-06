@@ -44,7 +44,8 @@ body.sheet-open .caption{opacity:0;transition:opacity .3s}
 
 /* глава, карта, перо, факты */
 .chapter .mystery{font-style:italic;color:var(--text)}
-.soon{color:var(--gold-2)}
+.soon,.week{color:var(--gold-2)}
+.week::before{content:"✦ "}
 .fact{padding:8px 12px;border-left:2px solid var(--gold-3);background:var(--surface);border-radius:8px}
 .choices{display:flex;flex-wrap:wrap;gap:8px}
 .dar-card{display:flex;gap:16px;align-items:center;padding:12px;border:1px solid var(--line-hi);border-radius:14px;background:var(--surface)}

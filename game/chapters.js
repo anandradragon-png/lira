@@ -1,7 +1,7 @@
 // Главы по дате (а не за очки), перья, карта дня и бусина дня.
 // Глава открывается в свой день: пропустила неделю — новая глава всё равно ждёт.
-// Перо главы выдаётся после её недели, если в ту неделю была «Настройка»; если не было — оно ждёт
-// ближайшей «Настройки». Ничего не сгорает.
+// Перо главы выдаётся в тот же день, когда она почувствовала место недели; не успела за неделю — оно ждёт,
+// пока она почувствует это место позже. Ничего не сгорает.
 import { today } from './progress.js';
 
 // Текущая глава: последняя открытая. До первой даты — null (пролог: Юпик знакомится).
@@ -13,20 +13,11 @@ export function currentChapter(chapters, date = today()) {
 
 export function nextChapter(chapters, date = today()) { return chapters.find((c) => c.opens > date) ?? null; }
 
-// Перья, которые можно выдать сейчас: за внимание к участку главы в её неделю. Не было — перо ждёт,
-// пока она почувствует или настроит бусину этого участка (todayBeads — что она настроила сейчас).
+// Перья, которые можно выдать сейчас: глава открыта и она почувствовала её место — в неделю главы
+// или позже (todayBeads — что она настроила сейчас). Одно перо на главу.
 export function featherDue(chapters, progress, todayBeads = [], date = today()) {
-  const due = [];
-  chapters.forEach((c, i) => {
-    const end = chapters[i + 1]?.opens;
-    if (progress.s.feathers.includes(c.n)) return;
-    // у последней главы конца недели нет: её перо — за первую «Настройку» в ней (Юпик взлетает)
-    const now = todayBeads.some((b) => c.beads.includes(b));
-    if (!end) { if (date >= c.opens && (now || progress.attendedOn(c.beads, c.opens))) due.push(c.n); return; }
-    if (date < end) return;
-    if (progress.attendedOn(c.beads, c.opens, end) || now) due.push(c.n);
-  });
-  return due;
+  return chapters.filter((c, i) => !progress.s.feathers.includes(c.n) && date >= c.opens &&
+    (todayBeads.some((b) => c.beads.includes(b)) || progress.attendedOn(c.beads, c.opens, chapters[i + 1]?.opens))).map((c) => c.n);
 }
 
 // Простой хеш строки — чтобы карта и бусина дня были одни и те же весь день.
