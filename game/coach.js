@@ -4,6 +4,7 @@
 import { openSync } from './sync.js';
 import { renderAvatar } from './salon.js';
 import { esc } from './shell.js';
+import { showWeekFromLink } from './coach-week.js';
 
 export function startCoach(app, content) {
   const ui = content.ui.coach;
@@ -11,6 +12,7 @@ export function startCoach(app, content) {
   b.type = 'button'; b.className = 'coach-open'; b.textContent = ui.title;
   b.onclick = () => open();
   document.body.appendChild(b);
+  showWeekFromLink(app, content);                            // пришла ссылка «Моя неделя» — сразу показываем срез
 
   async function open() {
     if (b.disabled) return;

@@ -9,6 +9,7 @@ import { currentChapter, nextChapter, featherDue, cardOfDay, beadOfDay, humanDat
 import { esc } from './shell.js';
 import { Tuning } from './tuning.js';
 import { applyGlow } from './glow.js';
+import { weekSlice } from './week.js';
 import { breath, setRate } from '../js/breath.js';
 import { FEATURES, NOISE_SECONDS, ARRIVE_BREATHS, ARRIVE_RATE } from './config.js';
 
@@ -52,6 +53,7 @@ export class Day {
     }
     const last = P.lastFeelings();
     if (last.length) body += `<p class="memory"><b>${esc(ui.day.yesterday)}:</b> ${last.map((f) => `${esc(this.name(f.bead))} — ${esc(f.feel)}`).join(', ')}</p>`;
+    if (this.newChapter && Object.keys(weekSlice(P).picks).length) body += `<p class="week">${esc(ui.day.week_ready)}</p>`;   // раз в неделю: срез готов
     if (!first) body += `<p>${esc(line(C, 'string_loosened'))}</p>`;
     shell.say({ text, body, actions: [
       { label: ui.buttons.not_today, onClick: () => this.notToday() },

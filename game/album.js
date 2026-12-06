@@ -4,6 +4,7 @@ import { renderAvatar } from './salon.js';
 import { esc } from './shell.js';
 import { load } from './vault.js';
 import { FEATURES, GLOW_FULL } from './config.js';
+import { weekSlice, weekBlock } from './week.js';
 
 // 1 звезда, 2 звезды, 5 звёзд
 const plural = (n, [one, few, many]) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -28,6 +29,7 @@ export class Album {
       ${FEATURES.cards ? this.block(ui.cards, s.cards.length, 'cards') : ''}
       ${this.block(ui.feathers, s.feathers.length, 'feathers')}`;
     this.fill(el);
+    el.querySelector('.album-attention').before(weekBlock(this.app, weekSlice(this.P), this.C.ui.week));   // срез недели — первым
     this.shell.hide();
     this.shell.showScreen(el);
   }
