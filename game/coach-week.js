@@ -1,4 +1,4 @@
-// Экран Светланы: срез недели, присланный ссылкой (?coach=1#w=…). Позвонки по тому, как часто к ним
+// Экран Светланы: срез недели — с сервера («Отчёты», coach-inbox.js) или присланный ссылкой (?coach=1#w=…). Позвонки по тому, как часто к ним
 // тянулось внимание, её слова после настройки и психосоматика позвонка — для работы на ближайшей сессии.
 // Психосоматика видна только здесь: в игре её нет.
 import { ranked } from './week.js';
@@ -42,7 +42,11 @@ async function loadPsy() {
 export async function showWeekFromLink(app, content) {
   if (keepKey()) alert(content.ui.coach.key_saved);
   const slice = fromLink();
-  if (!slice) return;
+  if (slice) showWeek(app, content, slice);
+}
+
+// Экран одной недели — и для ссылки, и для отчёта с сервера (тогда снизу добавляется разбор ИИ)
+export async function showWeek(app, content, slice) {
   const psy = await loadPsy();
   const ui = content.ui.coach, name = (id) => app.spine.byId(id)?.name ?? id;
   const ids = [...ranked(slice).map(([id]) => id), ...Object.keys(slice.feel).filter((id) => !(id in slice.picks))];
@@ -63,4 +67,5 @@ export async function showWeekFromLink(app, content) {
     <p class="hint">${esc(psy ? ui.week_note : ui.week_locked)}</p>`;
   el.querySelector('.close').onclick = () => el.remove();
   document.body.appendChild(el);
+  return el;
 }

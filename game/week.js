@@ -1,8 +1,9 @@
 // Срез недели: куда за последние 7 дней чаще всего тянулось её внимание («Послушай спину») и что она
-// чувствовала после настройки. Ей — короткий список; Светлане — ссылкой на её экран (?coach=1#w=…),
-// где к каждому позвонку добавлена психосоматика. Сервера нет: срез едет внутри ссылки, без имени.
+// чувствовала после настройки. Ей — короткий список; Светлане — на сервер Лиры (её экран «Отчёты»),
+// запасной путь — ссылкой (?coach=1#w=…). Без имени: только номера позвонков и её слова.
 import { today } from './progress.js';
 import { esc } from './shell.js';
+import { postReport } from './lira-api.js';
 
 const SITE = 'https://anandradragon-png.github.io/lira/';
 const back = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - n); return today(d); };
@@ -41,8 +42,13 @@ export function weekBlock(app, slice, ui) {
   return el;
 }
 
-// Отправить: меню «Поделиться» телефона (WhatsApp, Telegram, почта — что работает); нет меню — копируем ссылку
+// Отправить: сразу на экран Светланы через сервер Лиры. Сервер не ответил — запасной путь:
+// меню «Поделиться» телефона (WhatsApp, Telegram, почта); нет меню — копируем ссылку
 async function sendWeek(slice, ui, b) {
+  b.disabled = true;
+  const ok = await postReport(slice);
+  b.disabled = false;
+  if (ok) { b.textContent = ui.sent; return; }
   const url = weekLink(slice), text = ui.share_text;
   try {
     if (navigator.share) { await navigator.share({ text, url }); b.textContent = ui.sent; return; }

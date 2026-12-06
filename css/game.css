@@ -139,6 +139,12 @@ i.av-layer{-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/c
 
 /* экран Светланы и отправка */
 .coach-open{position:fixed;z-index:6;top:calc(16px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%)}
+.coach-inbox{position:fixed;z-index:6;top:calc(68px + env(safe-area-inset-top,0px));left:50%;transform:translateX(-50%)}
+.coach.inbox .report{display:block;width:100%;text-align:left;margin:0 0 8px;padding:12px 16px;border-radius:14px}
+.coach.inbox .report small{display:block;margin-top:4px;font-size:14px;color:var(--muted)}
+.coach .ai{margin:16px 0 24px;padding:16px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}
+.coach .ai h4{margin:16px 0 4px;font-size:16px;color:var(--gold)}
+.coach .ai p{margin:0 0 8px;line-height:1.5}
 .screen.coach .close{float:right}
 .coach .stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:12px;margin:16px 0}
 .coach .stats div{padding:12px;border:1px solid var(--line);border-radius:14px;background:var(--surface)}

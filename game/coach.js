@@ -5,6 +5,7 @@ import { openSync } from './sync.js';
 import { renderAvatar } from './salon.js';
 import { esc } from './shell.js';
 import { showWeekFromLink } from './coach-week.js';
+import { startInbox } from './coach-inbox.js';
 
 export function startCoach(app, content) {
   const ui = content.ui.coach;
@@ -12,6 +13,7 @@ export function startCoach(app, content) {
   b.type = 'button'; b.className = 'coach-open'; b.textContent = ui.title;
   b.onclick = () => open();
   document.body.appendChild(b);
+  startInbox(app, content);                                  // «Отчёты»: недели с сервера и разбор ИИ
   showWeekFromLink(app, content);                            // пришла ссылка «Моя неделя» — сразу показываем срез
 
   async function open() {
