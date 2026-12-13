@@ -84,7 +84,9 @@ body.screen-open .game-nav,body.screen-open .game-stop{z-index:9}
   body.sheet-open .beads{opacity:.2;pointer-events:none;transition:opacity .3s}
   body.sheet-open.noise-pick .beads{opacity:1;pointer-events:auto}
 }
-@media (prefers-reduced-motion:reduce){.sheet,.yupik.hop .yupik-pic,.feather-big,.breath-ring{animation:none}}
+body.noise-pick .beads{box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(212,175,55,.45);animation:pickGlow 1.6s ease-in-out infinite alternate}
+@keyframes pickGlow{to{box-shadow:0 0 0 1px var(--gold),0 0 8px rgba(212,175,55,.15)}}
+@media (prefers-reduced-motion:reduce){body.noise-pick .beads,.sheet,.yupik.hop .yupik-pic,.feather-big,.breath-ring{animation:none}}
 
 /* аватар: слои-маски, окрашенные цветом */
 .avatar{position:relative;aspect-ratio:300/360;width:100%;max-width:300px}
