@@ -17,7 +17,7 @@ export function softLab(app, content) {
   splitLetters($('.intro h2'), ui.game_name);
   $('.intro .card p').textContent = ui.intro_text;
   // частоты и числа на её экране не нужны — строка скрыта стилем body.soft (css/game.css)
-  $('#scramble').hidden = true;                                // «сбить» и «как на снимке» — не для неё
+  $('#scramble').textContent = ui.lab.again;                   // «Настроить заново»: позвонки возвращаются к её форме, можно пройти их снова
   app.hints = { hand: ui.lab.hint_hand, auto: ui.lab.hint_auto };
 
   // грудная клетка приглушена: рёбра — полупрозрачные, без цвета состояния
