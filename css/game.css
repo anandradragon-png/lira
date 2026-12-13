@@ -51,7 +51,11 @@ body.sheet-open .caption{opacity:0;transition:opacity .3s}
 .dar-card{display:flex;gap:16px;align-items:center;padding:12px;border:1px solid var(--line-hi);border-radius:14px;background:var(--surface)}
 .dar-card img{width:88px;height:88px;object-fit:contain;flex:0 0 88px;padding:8px;border-radius:50%;background:radial-gradient(circle,#f1f5f9 55%,#e6d9bd);box-shadow:0 0 0 1px var(--line-hi),0 8px 25px rgba(212,175,55,0.15)}
 .dar-card.rare{border-color:var(--gold);box-shadow:0 8px 32px rgba(212,175,55,0.4)}
-.feather-big{width:48px;height:112px;margin:8px auto;border-radius:48px 48px 8px 8px;background:linear-gradient(180deg,var(--settled),var(--gold),var(--gold-3));box-shadow:0 0 24px var(--gold);animation:pop .8s var(--ease-spring,ease-out)}
+.feather-svg{display:block;width:56px;height:140px;margin:8px auto;overflow:visible;filter:drop-shadow(0 0 10px rgba(212,175,55,.55));transform-origin:50% 90%;animation:featherFall 1.8s cubic-bezier(.3,.7,.4,1) both,featherFloat 4.2s ease-in-out 1.8s infinite}
+.feather-shine{animation:featherShine 3.4s ease-in-out 1.4s infinite}
+@keyframes featherFall{0%{opacity:0;transform:translate(-28px,-70px) rotate(-38deg)}30%{opacity:1;transform:translate(20px,-40px) rotate(24deg)}60%{transform:translate(-12px,-12px) rotate(-14deg)}82%{transform:translate(4px,-2px) rotate(5deg)}100%{transform:none}}
+@keyframes featherFloat{50%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes featherShine{0%{transform:translateY(0)}60%,100%{transform:translateY(200px)}}
 .time b{font-size:20px;color:var(--gold)}
 .words input{display:block;width:100%;margin:8px 0;padding:8px 12px;font:inherit;font-size:16px;color:var(--text);background:var(--surface);border:1px solid var(--line);border-radius:8px}
 .words input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
@@ -85,8 +89,11 @@ body.screen-open .game-nav,body.screen-open .game-stop{z-index:9}
   body.sheet-open.noise-pick .beads{opacity:1;pointer-events:auto}
 }
 body.noise-pick .beads{box-shadow:0 0 0 1px var(--gold),0 0 24px rgba(212,175,55,.45);animation:pickGlow 1.6s ease-in-out infinite alternate}
+/* первый рисунок сохранён: кнопка «Альбом» мягко мигает, пока её не нажмут */
+.game-nav button.nudge{animation:navNudge 1.4s ease-in-out infinite alternate}
+@keyframes navNudge{to{box-shadow:0 0 0 2px var(--gold),0 0 16px rgba(212,175,55,.6);color:var(--gold)}}
 @keyframes pickGlow{to{box-shadow:0 0 0 1px var(--gold),0 0 8px rgba(212,175,55,.15)}}
-@media (prefers-reduced-motion:reduce){body.noise-pick .beads,.sheet,.yupik.hop .yupik-pic,.feather-big,.breath-ring{animation:none}}
+@media (prefers-reduced-motion:reduce){.game-nav button.nudge,body.noise-pick .beads,.sheet,.yupik.hop .yupik-pic,.feather-svg,.feather-shine,.breath-ring{animation:none}}
 
 /* аватар: слои-маски, окрашенные цветом */
 .avatar{position:relative;aspect-ratio:300/360;width:100%;max-width:300px}
@@ -126,7 +133,7 @@ i.av-layer{-webkit-mask:var(--m) center/contain no-repeat;mask:var(--m) center/c
 .album figure.card img{width:72px;height:72px;padding:6px;border-radius:50%;background:#f1f5f9}
 .album figure.rare{border-color:var(--gold)}
 .album figcaption{margin-top:6px;font-size:12px;color:var(--muted)}
-.album .feather .feather-big{width:24px;height:56px;animation:none}
+.album .feather .feather-svg{width:28px;height:70px;animation:none}
 .album .empty{color:var(--muted)}
 
 @media (max-width:720px){
@@ -188,7 +195,8 @@ body.soft .tools [aria-label="Пол"]{display:none}
 .figures h2{margin:0;font-size:28px;color:var(--gold)}
 .fig-wrap{display:grid;grid-template-columns:auto minmax(220px,360px) 1fr;gap:16px;align-items:start;margin-top:12px}
 .fig-shapes{display:grid;grid-template-columns:repeat(2,44px);gap:6px}
-.fig-shapes button{width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--gold)}
+.fig-shapes button{width:44px;height:44px;padding:0;display:grid;place-items:center;color:var(--gold);touch-action:pan-x;cursor:grab}
+.fig-ghost{position:fixed;left:0;top:0;width:28px;height:28px;color:var(--gold);fill:currentColor;pointer-events:none;z-index:60;scale:1.8;filter:drop-shadow(0 4px 10px rgba(212,175,55,.4))}
 .fig-board{width:100%;height:auto;border-radius:14px;touch-action:none;box-shadow:0 8px 25px rgba(212,175,55,0.15);cursor:pointer}
 .fig-board .sel{filter:drop-shadow(0 0 2px #D4AF37) drop-shadow(0 0 4px #D4AF37)}
 .fig-tools{display:flex;flex-wrap:wrap;gap:6px}

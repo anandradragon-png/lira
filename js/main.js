@@ -146,7 +146,7 @@ function frame() {
     if (ok && !b.wasOk) { app.lyre.bell(app.lyre.noteFor(b.index, 0)); app.fx.snap(b); }
     b.wasOk = ok; all = all && ok;
     const u = b.mat.userData.u;
-    u.focus.value += ((app.selected === b ? 1 : 0) - u.focus.value) * Math.min(1, dt * 2);
+    u.focus.value += ((b.marked ? 5 : Math.max(b.hint ?? 0, app.selected === b ? 1 : 0)) - u.focus.value) * Math.min(1, dt * (b.hint ? 8 : 2));
   }
   if (all && !app.wasAll) { app.fx.wave(); app.lyre.sweep(8, 0.14); }
   app.wasAll = all;

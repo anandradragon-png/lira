@@ -6,6 +6,7 @@ import { esc } from './shell.js';
 import { load } from './vault.js';
 import { FEATURES, GLOW_FULL } from './config.js';
 import { weekSlice, weekBlock } from './week.js';
+import { featherSvg } from './feather.js';
 
 // 1 звезда, 2 звезды, 5 звёзд
 const plural = (n, [one, few, many]) => (n % 10 === 1 && n % 100 !== 11 ? one : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? few : many);
@@ -17,6 +18,7 @@ export class Album {
   }
 
   open() {
+    this.shell.nav.querySelector('.nudge')?.classList.remove('nudge');              // альбом нашли — кнопка больше не мигает
     const ui = this.C.ui.album, s = this.P.s;
     const stars = s.looks.length + s.drawings.length + s.feelings.length;   // звёзды — от рисунков и от её ощущений
     const el = document.createElement('div');
@@ -99,7 +101,7 @@ export class Album {
     }
     if (g('feathers')) for (const n of s.feathers) {
       const ch = this.C.chapters.find((c) => c.n === n);
-      g('feathers').insertAdjacentHTML('beforeend', `<figure class="feather"><div class="feather-big"></div><figcaption>${esc(ch?.title ?? '')}</figcaption></figure>`);
+      g('feathers').insertAdjacentHTML('beforeend', `<figure class="feather">${featherSvg(true)}<figcaption>${esc(ch?.title ?? '')}</figcaption></figure>`);
     }
   }
 }

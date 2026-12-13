@@ -11,6 +11,8 @@ import { Tuning } from './tuning.js';
 import { applyGlow } from './glow.js';
 import { weekSlice } from './week.js';
 import { phraseOn, phraseToday, pickPhrase, showPhrase } from './phrase.js';
+import { featherSvg } from './feather.js';
+import { pickHint } from './pick-hint.js';
 import { breath, setRate } from '../js/breath.js';
 import { FEATURES, NOISE_SECONDS, ARRIVE_BREATHS, ARRIVE_RATE } from './config.js';
 
@@ -26,7 +28,7 @@ export class Day {
   name(id) { return this.app.spine.byId(id).name; }
   cleanup() {
     clearInterval(this.timer); this.ring = null; setRate(14, this.app.time);
-    this.app.pickHook = null; this.tuning.cancel(); this.mark([]);
+    this.app.pickHook = null; this.tuning.cancel(); this.mark([]); this.hint?.();
     document.body.classList.remove('noise-pick', 'eyes-closed');
   }
 
@@ -130,7 +132,9 @@ export class Day {
         { label: ui.buttons.skip, onClick: () => this.done(chosen) },
         { label: ui.buttons.done, primary: true, disabled: !chosen.length, onClick: () => this.done(chosen) }] });
     document.body.classList.add('noise-pick');
+    this.hint = pickHint(this.app);
     this.app.pickHook = (b) => {
+      this.hint?.(); this.hint = null;
       const i = chosen.indexOf(b.id);
       if (i >= 0) chosen.splice(i, 1); else if (chosen.length < 3) chosen.push(b.id);
       this.mark(chosen); render();
@@ -141,11 +145,11 @@ export class Day {
   done(chosen) {
     if (chosen.length) this.P.setNoise(chosen);
     applyGlow(this.app, this.P);
-    this.app.pickHook = null; document.body.classList.remove('noise-pick');
+    this.app.pickHook = null; document.body.classList.remove('noise-pick'); this.hint?.(); this.hint = null;
     this.tuneStep(true, chosen);
   }
 
-  mark(ids) { for (const b of this.app.spine.beads) this.app.panel.beadEls.get(b.id)?.classList.toggle('noise', ids.includes(b.id)); }
+  mark(ids) { for (const b of this.app.spine.beads) { b.marked = ids.includes(b.id); this.app.panel.beadEls.get(b.id)?.classList.toggle('noise', b.marked); } }
 
   // 4. «Настройка»: отмеченные бусины по очереди, затем бусина недели (участок главы), если её не отметили.
   tuneStep(reward, chosen = this.P.s.noise[today()] ?? []) {
@@ -215,7 +219,7 @@ export class Day {
     P.addFeather(n);
     shell.yupik.feathers(P.s.feathers.length);
     shell.yupik.hop();
-    shell.say({ text: P.s.feathers.length === 1 ? C.lines.feather[0] : line(C, 'feather'), state: 'level', body: `<div class="feather-big" aria-hidden="true"></div><p><b>${esc(ui.day.feather_title)}</b> · ${P.s.feathers.length} ${esc(ui.day.feather_count)}</p><p>${esc(ch.title)}</p>`,
+    shell.say({ text: P.s.feathers.length === 1 ? C.lines.feather[0] : line(C, 'feather'), state: 'level', body: `${featherSvg()}<p><b>${esc(ui.day.feather_title)}</b> · ${P.s.feathers.length} ${esc(ui.day.feather_count)}</p><p>${esc(ch.title)}</p>`,
       actions: [{ label: ui.buttons.next, primary: true, onClick: next }] });
   }
 

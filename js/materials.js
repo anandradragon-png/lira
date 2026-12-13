@@ -49,7 +49,7 @@ export function boneMaterial() {
         float rim = pow(max(0.0, 1.0 - abs(dot(normalize(normal), vec3(0,0,1)))), 2.5);
         totalEmissiveRadiance += mix(vec3(1.0,0.2,0.25), vec3(1.0,0.42,0.06), soft) * tension * (0.1 + rim * 0.7);
         totalEmissiveRadiance += mix(vec3(0.25,1.0,0.4), vec3(1.0,0.82,0.4), soft) * min(glow, 2.4) * mix(0.08 + rim * 0.55, 0.16 + rim * 0.7, soft);
-        totalEmissiveRadiance += vec3(1.0,0.75,0.3) * focus * rim * 0.22;
+        totalEmissiveRadiance += vec3(1.0,0.75,0.3) * focus * (rim * 0.22 + max(focus - 1.0, 0.0) * 0.3);   // выше 1 — игра: волна-подсказка и отмеченные позвонки светятся целиком
         totalEmissiveRadiance += vec3(1.0,0.93,0.8) * lit * (0.05 + rim * 0.3) * (0.92 + 0.08 * sin(time * 0.9));   // карта внимания: тёплый свет, «сколько раз почувствовала»
         ${WAVE_LIGHT}`);
   };

@@ -6,12 +6,13 @@ const PENTA = [0, 2, 4, 7, 9];
 
 export class Lyre {
   // Выбор «звук / фон» запоминается на устройстве: выключила — при следующем заходе тоже тихо.
+  // Фоновый гул сам не включается никогда: только если она нажала «Фон» (ключ v2 — прежнее «фон вкл по умолчанию» сброшено).
   constructor() {
-    this.ctx = null; this.on = true; this.bgOn = true;
-    try { const p = JSON.parse(localStorage.getItem('lira.sound') ?? '{}'); this.on = p.on ?? true; this.bgOn = p.bg ?? true; } catch { /* приватный режим */ }
+    this.ctx = null; this.on = true; this.bgOn = false;
+    try { const p = JSON.parse(localStorage.getItem('lira.sound.v2') ?? '{}'); this.on = p.on ?? true; this.bgOn = p.bg === true; } catch { /* приватный режим */ }
   }
 
-  save() { try { localStorage.setItem('lira.sound', JSON.stringify({ on: this.on, bg: this.bgOn })); } catch { /* приватный режим */ } }
+  save() { try { localStorage.setItem('lira.sound.v2', JSON.stringify({ on: this.on, bg: this.bgOn })); } catch { /* приватный режим */ } }
 
   start() {
     if (this.ctx) { this.ctx.resume(); return; }
@@ -26,7 +27,7 @@ export class Lyre {
     this.wet.connect(wg).connect(this.master);
     this.dry = ctx.createGain(); this.dry.gain.value = 0.7; this.dry.connect(this.master);
     this.bus = ctx.createGain(); this.bus.connect(this.dry); this.bus.connect(this.wet);
-    this.drone();
+    if (this.bgOn) this.drone();
     // страницу скрыли (другая вкладка, свернули окно) — звук замолкает, вернулись — продолжается
     document.addEventListener('visibilitychange', () => (document.hidden ? ctx.suspend() : this.on && ctx.resume()));
     if (!this.on) ctx.suspend();
@@ -40,27 +41,32 @@ export class Lyre {
 
   drone() {
     const ctx = this.ctx;
-    const g = ctx.createGain(); g.gain.value = 0;
-    g.gain.linearRampToValueAtTime(this.bgOn ? 0.05 : 0, ctx.currentTime + 8);
+    const g = ctx.createGain(), osc = [];
+    g.gain.setValueAtTime(0, ctx.currentTime); g.gain.linearRampToValueAtTime(0.05, ctx.currentTime + 4);
     const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 520; lp.Q.value = 0.6;
     const lfo = ctx.createOscillator(); lfo.frequency.value = 0.05;
-    const lfoG = ctx.createGain(); lfoG.gain.value = 260; lfo.connect(lfoG).connect(lp.frequency); lfo.start();
+    const lfoG = ctx.createGain(); lfoG.gain.value = 260; lfo.connect(lfoG).connect(lp.frequency); lfo.start(); osc.push(lfo);
     for (const [f, type, v] of [[73.42, 'sine', 1], [110, 'triangle', 0.35], [146.83, 'sine', 0.3], [220.5, 'sine', 0.12]]) {
       const o = ctx.createOscillator(); o.type = type; o.frequency.value = f;
       const og = ctx.createGain(); og.gain.value = v;
-      o.connect(og).connect(lp); o.start();
+      o.connect(og).connect(lp); o.start(); osc.push(o);
     }
     lp.connect(g).connect(this.bus);
-    this.droneGain = g;
+    this.droneNodes = { g, osc };
   }
 
   // Фон (тихий гул) включается и выключается отдельно от струн.
+  // Выключила — гул гаснет за полсекунды и останавливается совсем, а не просто тихнет.
   setBackground(on) {
     this.bgOn = on; this.save();
-    if (!this.droneGain) return;
-    const g = this.droneGain.gain, t = this.ctx.currentTime;
-    g.cancelScheduledValues(t); g.setValueAtTime(g.value, t);
-    g.setTargetAtTime(on ? 0.05 : 0, t, 0.4);
+    if (!this.ctx) return;
+    if (on) { if (!this.droneNodes) this.drone(); return; }
+    const d = this.droneNodes; this.droneNodes = null;
+    if (!d) return;
+    const t = this.ctx.currentTime;
+    d.g.gain.cancelScheduledValues(t); d.g.gain.setValueAtTime(d.g.gain.value, t); d.g.gain.linearRampToValueAtTime(0, t + 0.5);
+    for (const o of d.osc) o.stop(t + 0.6);
+    setTimeout(() => d.g.disconnect(), 800);
   }
 
   // Выключить — значит тишина наверняка: громкость гаснет за полсекунды, потом звук в браузере останавливается целиком.
